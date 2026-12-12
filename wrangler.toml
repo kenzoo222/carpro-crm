@@ -5,4 +5,4 @@ compatibility_date = "2026-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "carpro-crm-db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "976ec38c-85f6-4a6f-9eb3-76ae67e2bd61"
