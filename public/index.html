@@ -3,545 +3,638 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>CarPro CRM</title>
-<meta name="theme-color" content="#111827">
+<title>CarProGen CRM</title>
+<meta name="theme-color" content="#0877dc">
+<link rel="icon" href="logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --bg:#f6f7f9; --card:#fff; --ink:#111827; --dim:#6b7280; --line:#e5e7eb;
-    --accent:#0f766e; --accent-2:#0d9488; --bad:#b91c1c; --good:#15803d;
-    --radius:16px; --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0}
-  body{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
-  button,input,select,textarea{font-family:inherit;font-size:15px}
-  .app{max-width:1080px;margin:0 auto;padding:0 14px 96px}
-  header.top{position:sticky;top:0;z-index:20;background:rgba(246,247,249,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin:0 -14px;padding:12px 14px 10px}
-  .brandrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .brand{font-weight:800;font-size:20px;letter-spacing:-.2px}
-  .brand span{color:var(--accent)}
-  .who{font-size:12px;color:var(--dim);max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  nav.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
-  nav.tabs::-webkit-scrollbar{display:none}
-  nav.tabs button{border:0;background:transparent;color:var(--dim);padding:8px 12px;border-radius:999px;white-space:nowrap;font-weight:600;cursor:pointer}
-  nav.tabs button.on{background:var(--ink);color:#fff}
-  .view{display:none;margin-top:16px}
-  .view.on{display:block}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .grow{flex:1;min-width:0}
-  .btn{border:0;border-radius:12px;padding:11px 16px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
-  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
-  .btn.small{padding:7px 11px;font-size:13px;border-radius:10px}
-  .btn.danger{background:#fff;color:var(--bad);border:1px solid #fecaca}
-  input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
-  textarea{min-height:76px;resize:vertical}
-  label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px}
-  .field{margin-bottom:10px}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
-  .stat b{display:block;font-size:22px;margin-top:4px}
-  .stat small{color:var(--dim);font-size:12px}
-  .item{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
-  .item h3{margin:0 0 4px;font-size:16px}
-  .meta{color:var(--dim);font-size:13px;line-height:1.7}
-  .pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#334155}
-  .pill.new{background:#e0f2fe;color:#075985}
-  .pill.quoted{background:#fef3c7;color:#92400e}
-  .pill.approved{background:#ede9fe;color:#5b21b6}
-  .pill.in_progress{background:#dbeafe;color:#1e40af}
-  .pill.done{background:#dcfce7;color:#166534}
-  .pill.delivered{background:#dcfce7;color:#14532d}
-  .pill.cancelled{background:#fee2e2;color:#991b1b}
-  .pill.draft{background:#f1f5f9;color:#334155}
-  .pill.sent{background:#e0f2fe;color:#075985}
-  .pill.accepted{background:#dcfce7;color:#166534}
-  .pill.rejected{background:#fee2e2;color:#991b1b}
-  .money{font-weight:800}
-  .muted{color:var(--dim)}
-  .empty{text-align:center;color:var(--dim);padding:28px 10px}
-  .sheet{position:fixed;inset:0;background:rgba(17,24,39,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
-  .sheet.on{display:flex}
-  .sheet .inner{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px;max-height:92vh;overflow:auto}
-  .sheet h2{margin:0 0 12px;font-size:18px}
-  .sheet .actions{display:flex;gap:8px;margin-top:12px}
-  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;z-index:80;pointer-events:none}
-  .toast.on{opacity:1}
-  .filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
-  .filters button{border:1px solid var(--line);background:#fff;color:var(--dim);padding:7px 12px;border-radius:999px;white-space:nowrap;font-size:13px;font-weight:600;cursor:pointer}
-  .filters button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-  @media(min-width:720px){ .stats{grid-template-columns:repeat(4,1fr)} }
+:root{
+  --primary:#0877dc; --primary-foreground:#fff; --background:#f4f6fa; --foreground:#172337;
+  --card:#fff; --secondary:#eff4f9; --muted:#eff2f6; --muted-foreground:#7d8999;
+  --accent:#edf5fc; --accent-foreground:#0877dc; --destructive:#dc4e55; --border:#e8edf2; --input:#dfe6ed;
+  --radius:.8rem; --shadow:0 3px 12px #20334a04;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark; --primary:#4aa8ef; --primary-foreground:#081521; --background:#0c121b; --foreground:#e5edf6;
+  --card:#141e2b; --secondary:#1d2a39; --muted:#1a2634; --muted-foreground:#9aabbd; --accent:#1b3044;
+  --accent-foreground:#9dd3ff; --destructive:#d96b72; --border:#2a3849; --input:#344456;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{font-family:'Tajawal','Noto Sans Arabic',Arial,sans-serif;background:var(--background);color:var(--foreground);font-size:14px;min-width:320px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+[hidden]{display:none!important}
+.crm-shell{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}
+.crm-sidebar{height:100vh;position:sticky;top:0;display:flex;flex-direction:column;padding:27px 18px 15px;border-inline-end:1px solid var(--border);background:var(--card);z-index:4}
+.brand-lockup{display:flex;align-items:center;gap:10px;padding:0 3px 24px}
+.company-logo{width:40px;height:40px;border-radius:12px;flex:0 0 auto}
+.brand-name{font-weight:800;font-size:16px;letter-spacing:-.3px}
+.brand-name small{display:block;font-size:10px;color:var(--muted-foreground);font-weight:600;letter-spacing:.3px}
+.side-caption{padding:0 11px 10px;color:#a0abba;font-weight:700;font-size:10px;letter-spacing:.5px}
+.side-nav{display:flex;flex-direction:column;gap:5px}
+.nav-item{border:0;min-height:45px;display:flex;gap:12px;align-items:center;padding:0 12px;text-align:start;background:transparent;color:#67768a;border-radius:10px;transition:.18s;font-size:13px;font-weight:600;width:100%}
+[data-theme="dark"] .nav-item{color:#9aabbd}
+.nav-item:hover{background:var(--secondary);color:var(--foreground)}
+.nav-item.active{color:var(--accent-foreground);background:var(--accent);font-weight:800}
+.nav-item svg{width:18px;height:18px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.9}
+.nav-item.active svg{stroke-width:2.4}
+.nav-count{margin-inline-start:auto;min-width:22px;height:21px;display:grid;place-items:center;border-radius:7px;color:var(--accent-foreground);background:var(--accent);font-size:11px}
+.sidebar-user{display:flex;align-items:center;gap:9px;margin-top:auto;padding:12px 4px 0;border-top:1px solid var(--border)}
+.user-avatar{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--accent);color:var(--accent-foreground);font-weight:800;flex:0 0 auto}
+.user-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.user-meta strong{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-meta span{color:var(--muted-foreground);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logout-button{width:31px;height:31px;display:grid;place-items:center;border:0;border-radius:9px;color:#78889a;background:transparent}
+.logout-button:hover{color:var(--destructive);background:var(--secondary)}
+.crm-main{min-width:0;display:flex;flex-direction:column}
+.topbar{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 34px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:3}
+.breadcrumbs{display:flex;align-items:center;gap:9px;color:var(--muted-foreground);font-size:12px}
+.breadcrumbs strong{color:var(--foreground)}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.today-label{display:flex;align-items:center;gap:7px;color:var(--muted-foreground);font-size:12px;white-space:nowrap}
+.page-content{width:100%;max-width:1600px;margin:0 auto;padding:29px 34px 30px;flex:1}
+.page-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:22px;flex-wrap:wrap}
+.eyebrow{color:var(--accent-foreground);font-size:10px;letter-spacing:.45px;font-weight:800;margin-bottom:5px}
+.page-heading h1{margin:0;font-size:27px;letter-spacing:-.55px;line-height:1.25;font-weight:800}
+.page-heading p{margin:5px 0 0;color:var(--muted-foreground);font-size:12px}
+.heading-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:9px;padding:0 15px;font-size:12px;font-weight:700;transition:.18s;white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--primary);color:var(--primary-foreground);box-shadow:0 4px 12px #0877dc21}
+.btn-ghost{color:var(--foreground);background:var(--card);border-color:var(--border)}
+.btn-ghost:hover{border-color:var(--primary);color:var(--accent-foreground)}
+.btn-sm{min-height:32px;padding:0 11px;font-size:11px;border-radius:8px}
+.icon-btn{width:36px;height:36px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--border);background:var(--card);color:var(--foreground)}
+.icon-btn:hover{border-color:var(--primary);color:var(--accent-foreground)}
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:17px}
+.metric-card{min-height:123px;padding:17px 18px 15px;border:1px solid var(--border);border-radius:13px;background:var(--card);box-shadow:var(--shadow)}
+.metric-top{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.metric-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:var(--accent);color:var(--accent-foreground)}
+.metric-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.metric-label{color:var(--muted-foreground);font-size:11px;font-weight:700;margin:12px 0 3px}
+.metric-value{font-size:24px;font-weight:800;letter-spacing:-.6px}
+.metric-value small{font-size:12px;font-weight:700;color:var(--muted-foreground);margin-inline-start:3px}
+.panel{border:1px solid var(--border);border-radius:13px;background:var(--card);box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.panel-head h2{margin:0;font-size:14px;font-weight:800}
+.panel-head p{margin:3px 0 0;color:var(--muted-foreground);font-size:11px}
+.panel-body{padding:16px 18px}
+.grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+.table-wrap{overflow-x:auto}
+table.crm-table{width:100%;border-collapse:collapse;font-size:12px;min-width:620px}
+.crm-table th{text-align:start;color:var(--muted-foreground);font-size:10px;font-weight:800;letter-spacing:.3px;padding:11px 14px;background:var(--secondary);border-bottom:1px solid var(--border);white-space:nowrap}
+.crm-table td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+.crm-table tbody tr:hover{background:var(--accent)}
+.crm-table tbody tr:last-child td{border-bottom:0}
+.cell-strong{font-weight:800}
+.cell-sub{color:var(--muted-foreground);font-size:11px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:10px;font-weight:800;background:var(--secondary);color:var(--muted-foreground)}
+.badge.blue{background:#e6f2fd;color:#0b6bbd}
+.badge.green{background:#e4f6ec;color:#12805c}
+.badge.amber{background:#fdf1dd;color:#a9700f}
+.badge.red{background:#fdeaea;color:#b4393f}
+.badge.purple{background:#efe9fd;color:#5b3bbd}
+[data-theme="dark"] .badge.blue{background:#12314a;color:#7cc4f7}
+[data-theme="dark"] .badge.green{background:#123227;color:#69d3a6}
+[data-theme="dark"] .badge.amber{background:#3a2c12;color:#e8bb63}
+[data-theme="dark"] .badge.red{background:#3a1c1e;color:#f08b90}
+[data-theme="dark"] .badge.purple{background:#241c40;color:#b9a4f7}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11px;font-weight:700;color:var(--muted-foreground);margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--input);border-radius:9px;background:var(--card);color:var(--foreground);font-size:13px}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent);border-color:var(--primary)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.search-wrap{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--input);border-radius:9px;background:var(--card);min-height:38px}
+.search-wrap input{border:0;background:transparent;padding:0;min-height:36px;width:100%}
+.search-wrap svg{width:15px;height:15px;color:var(--muted-foreground);stroke:currentColor;fill:none;stroke-width:2}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.overlay{position:fixed;inset:0;background:#0b1b2b66;display:none;align-items:center;justify-content:center;padding:18px;z-index:60}
+.overlay.on{display:flex}
+.dialog{width:100%;max-width:560px;max-height:92vh;overflow:auto;background:var(--card);border-radius:15px;border:1px solid var(--border);box-shadow:0 24px 60px #0b1b2b33}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border)}
+.dialog-head h3{margin:0;font-size:15px;font-weight:800}
+.dialog-body{padding:16px 18px}
+.dialog-foot{display:flex;gap:8px;justify-content:flex-end;padding:14px 18px;border-top:1px solid var(--border)}
+.close-x{border:0;background:transparent;color:var(--muted-foreground);font-size:20px;line-height:1;width:30px;height:30px;border-radius:8px}
+.close-x:hover{background:var(--secondary)}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 45% 5%, #e7f1fb, transparent 55%),var(--background)}
+.login-card{width:100%;max-width:410px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px;box-shadow:0 18px 60px #17233718}
+.login-card .company-logo{width:56px;height:56px;margin-bottom:14px}
+.login-card h1{margin:0 0 4px;font-size:20px;font-weight:800}
+.login-card p{margin:0 0 18px;color:var(--muted-foreground);font-size:12px}
+.err{color:var(--destructive);font-size:12px;min-height:18px;margin:6px 0}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#172337;color:#fff;padding:10px 16px;border-radius:11px;font-size:13px;opacity:0;transition:.2s;z-index:90;pointer-events:none}
+.toast.on{opacity:1}
+.empty{padding:30px 12px;text-align:center;color:var(--muted-foreground);font-size:12px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.rowline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.rowline:last-child{border-bottom:0}
+.mini{font-size:11px;color:var(--muted-foreground)}
+.mono{font-variant-numeric:tabular-nums}
+@media(max-width:1000px){.metrics-grid{grid-template-columns:repeat(2,1fr)}.grid-2{grid-template-columns:1fr}}
+.menu-btn{display:none}
+@media(max-width:760px){
+  .crm-shell{grid-template-columns:1fr}
+  .crm-sidebar{position:fixed;inset-inline-start:0;top:0;width:250px;transform:translateX(100%);transition:.22s;height:100vh;box-shadow:-12px 0 40px #0b1b2b22}
+  [dir="ltr"] .crm-sidebar{transform:translateX(-100%)}
+  .crm-sidebar.open{transform:translateX(0)}
+  .topbar{padding:0 16px}
+  .page-content{padding:20px 16px 26px}
+  .menu-btn{display:grid}
+}
 </style>
 </head>
 <body>
-<div class="app">
-  <header class="top">
-    <div class="brandrow">
-      <div class="brand">CarPro <span>CRM</span></div>
-      <div class="who" id="who">…</div>
+<div id="login" class="login-wrap" hidden>
+  <form class="login-card" onsubmit="submitAuth(event)">
+    <img class="company-logo" src="logo.svg" alt="CarProGen">
+    <h1 id="login-title">تسجيل الدخول</h1>
+    <p id="login-sub">ادخل ببيانات حسابك للوصول إلى النظام</p>
+    <div class="field" id="name-field" hidden><label>الاسم</label><input id="a-name" autocomplete="name"></div>
+    <div class="field"><label>البريد الإلكتروني</label><input id="a-email" type="email" autocomplete="username" dir="ltr"></div>
+    <div class="field"><label>كلمة المرور</label><input id="a-pass" type="password" autocomplete="current-password" dir="ltr"></div>
+    <div class="err" id="login-err"></div>
+    <button class="btn btn-primary" style="width:100%" id="login-btn" type="submit">دخول</button>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-ghost btn-sm" type="button" onclick="toggleLang()" id="login-lang">English</button>
+      <button class="btn btn-ghost btn-sm" type="button" onclick="toggleTheme()" id="login-theme">الوضع الداكن</button>
     </div>
-    <nav class="tabs" id="tabs">
-      <button data-view="dash" class="on">الرئيسية</button>
-      <button data-view="jobs">الشغل</button>
-      <button data-view="customers">العملاء</button>
-      <button data-view="quotes">عروض الأسعار</button>
-      <button data-view="payments">المدفوعات</button>
-      <button data-view="followups">المتابعات</button>
-      <button data-view="users" id="tab-users" style="display:none">الموظفين</button>
-    </nav>
-  </header>
-
-  <section class="view on" id="view-dash">
-    <div class="stats" id="stats"></div>
-    <div class="card" style="margin-top:12px">
-      <div class="row" style="justify-content:space-between">
-        <b>متابعات مستحقة</b>
-        <button class="btn small ghost" onclick="go('followups')">الكل</button>
-      </div>
-      <div id="dash-followups" class="muted" style="margin-top:8px">…</div>
-    </div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <b>آخر الشغل</b>
-        <button class="btn small ghost" onclick="go('jobs')">الكل</button>
-      </div>
-      <div id="dash-jobs" class="muted" style="margin-top:8px">…</div>
-    </div>
-  </section>
-
-  <section class="view" id="view-jobs">
-    <div class="row" style="margin-bottom:10px">
-      <div class="grow"><input id="job-q" placeholder="دور باسم العميل أو نوع الفيلم" oninput="loadJobs()"></div>
-      <button class="btn" onclick="openJob()">+ شغل جديد</button>
-    </div>
-    <div class="filters" id="job-filters"></div>
-    <div id="jobs-list"></div>
-  </section>
-
-  <section class="view" id="view-customers">
-    <div class="row" style="margin-bottom:10px">
-      <div class="grow"><input id="cust-q" placeholder="دور بالاسم أو التليفون" oninput="loadCustomers()"></div>
-      <button class="btn" onclick="openCustomer()">+ عميل جديد</button>
-    </div>
-    <div id="customers-list"></div>
-  </section>
-
-  <section class="view" id="view-quotes">
-    <div class="row" style="margin-bottom:10px">
-      <div class="grow"><b>عروض الأسعار</b></div>
-      <button class="btn" onclick="openQuote()">+ عرض جديد</button>
-    </div>
-    <div id="quotes-list"></div>
-  </section>
-
-  <section class="view" id="view-payments">
-    <div class="row" style="margin-bottom:10px">
-      <div class="grow"><b>المدفوعات</b></div>
-      <button class="btn" onclick="openPayment()">+ دفعة</button>
-    </div>
-    <div id="payments-list"></div>
-  </section>
-
-  <section class="view" id="view-followups">
-    <div class="row" style="margin-bottom:10px">
-      <div class="grow"><b>المتابعات</b></div>
-      <button class="btn" onclick="openFollowup()">+ متابعة</button>
-    </div>
-    <div id="followups-list"></div>
-  </section>
-  <section class="view" id="view-users">
-    <div class="row" style="margin-bottom:10px">
-      <div class="grow"><b>الموظفين</b></div>
-      <button class="btn" onclick="openUser()">+ موظف</button>
-    </div>
-    <div id="users-list"></div>
-  </section>
+  </form>
 </div>
 
-<div id="auth" style="position:fixed;inset:0;background:var(--bg);z-index:90;display:none;align-items:center;justify-content:center;padding:18px">
-  <div class="card" style="width:100%;max-width:420px;padding:22px">
-    <div class="brand" style="margin-bottom:4px">CarPro <span>CRM</span></div>
-    <div class="muted" id="auth-sub" style="margin-bottom:16px;font-size:13px">ادخل بإيميلك والباسورد</div>
-    <div class="field" id="auth-name-wrap" style="display:none"><label>الاسم</label><input id="a-name"></div>
-    <div class="field"><label>الإيميل</label><input id="a-email" type="email" inputmode="email" autocomplete="username"></div>
-    <div class="field"><label>الباسورد</label><input id="a-pass" type="password" autocomplete="current-password"></div>
-    <div id="auth-err" style="color:#b91c1c;font-size:13px;min-height:18px;margin-bottom:6px"></div>
-    <button class="btn" style="width:100%" onclick="submitAuth()" id="a-btn">دخول</button>
-  </div>
+<div class="crm-shell" id="shell" hidden>
+  <aside class="crm-sidebar" id="sidebar">
+    <div class="brand-lockup">
+      <img class="company-logo" src="logo.svg" alt="CarProGen">
+      <div class="brand-name">CarProGen<small>CRM</small></div>
+    </div>
+    <div class="side-caption" id="nav-caption">الإدارة</div>
+    <nav class="side-nav" id="nav"></nav>
+    <div class="sidebar-user">
+      <div class="user-avatar" id="user-initial">؟</div>
+      <div class="user-meta"><strong id="user-name">—</strong><span id="user-email">—</span></div>
+      <button class="logout-button" onclick="logout()" title="خروج" id="logout-btn">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+      </button>
+    </div>
+  </aside>
+  <main class="crm-main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <button class="icon-btn menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="breadcrumbs"><span id="crumb-root">النظام</span><span>/</span><strong id="crumb-page">نظرة عامة</strong></div>
+      </div>
+      <div class="topbar-actions">
+        <div class="today-label" id="today-label"></div>
+        <button class="icon-btn" onclick="toggleLang()" id="lang-btn" title="Language">EN</button>
+        <button class="icon-btn" onclick="toggleTheme()" id="theme-btn" title="Theme">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        </button>
+        <button class="btn btn-primary" id="top-action" onclick="primaryAction()">+ عميل جديد</button>
+      </div>
+    </div>
+    <div class="page-content" id="page"></div>
+  </main>
 </div>
 
-<div class="sheet" id="sheet"><div class="inner" id="sheet-inner"></div></div>
+<div class="overlay" id="overlay"><div class="dialog" id="dialog"></div></div>
 <div class="toast" id="toast"></div>
 <script>
-const STATUS = { new:'جديد', quoted:'عرض سعر', approved:'موافق عليه', in_progress:'شغال', done:'خلص', delivered:'اتسلم', cancelled:'ملغي' };
-const FILM = ['PPF كامل','PPF أمامي','نانو سيراميك','تظليل','فيلم عازل','أخرى'];
-const QSTATUS = { draft:'مسودة', sent:'اتبعت', accepted:'مقبول', rejected:'مرفوض' };
-const state = { user:null, jobStatus:'', customers:[] };
-
+const SERVICES = [
+  ['geion_roof','فيلم حماية جيون بالسقف','Geion film (with roof)'],
+  ['geion','فيلم حماية جيون بدون سقف','Geion film (no roof)'],
+  ['supreme_roof','فيلم حماية سوبريم بالسقف','Supreme film (with roof)'],
+  ['supreme','فيلم حماية سوبريم بدون سقف','Supreme film (no roof)'],
+  ['thermal','عزل حراري','Thermal insulation'],
+  ['nano','نانو سيراميك','Nano ceramic'],
+  ['nano_wheels','نانو جنوط','Nano wheels'],
+  ['glass','جلاس جارد','Glass guard'],
+  ['screen','حماية الشاشة','Screen protection'],
+  ['dip_wheels','ديبينج جنوط','Wheel dipping'],
+  ['dip_full','ديبينج للسيارة بالكامل','Full car dipping'],
+  ['dip_parts','ديبينج أجزاء','Parts dipping'],
+  ['protect_parts','حماية أجزاء','Parts protection'],
+  ['review','مراجعة','Review'],
+  ['color','حماية ملون','Colored protection'],
+];
+const APPT_STATUS = [
+  ['booked','محجوز','Booked','blue'],
+  ['confirmed','مؤكد','Confirmed','purple'],
+  ['arrived','حضر','Arrived','amber'],
+  ['completed','مكتمل','Completed','green'],
+  ['cancelled','ملغي','Cancelled','red'],
+];
+const T = {
+  ar:{ overview:'نظرة عامة', customers:'العملاء', appointments:'المواعيد', branches:'الفروع', team:'الفريق', commissions:'العمولات', reports:'التقارير',
+    admin:'الإدارة', crm:'إدارة العملاء', logout:'خروج', newCustomer:'+ عميل جديد', newAppointment:'+ موعد جديد', addStaff:'+ موظف',
+    today:'اليوم', customersCount:'إجمالي العملاء', monthNew:'عملاء الشهر', appointmentsToday:'مواعيد اليوم', pendingFollowups:'متابعات مستحقة',
+    upcoming:'المواعيد القادمة', latestCustomers:'آخر العملاء', name:'الاسم', phone:'الموبايل', car:'العربية', staff:'الموظف', date:'التاريخ', time:'الوقت',
+    branch:'الفرع', services:'الخدمات', status:'الحالة', actions:'إجراءات', save:'حفظ', cancel:'إلغاء', delete:'حذف', edit:'تعديل',
+    search:'بحث بالاسم أو الموبايل', noData:'مفيش بيانات لسه', address:'العنوان', notes:'ملاحظات', make:'الماركة', model:'الموديل', year:'السنة',
+    target:'التارجت الشهري', commission:'العمولة', paid:'مدفوع', unpaid:'غير مدفوع', month:'الشهر', total:'الإجمالي', role:'الصلاحية',
+    download:'تنزيل CSV', password:'كلمة المرور', add:'إضافة', close:'إغلاق', confirmDelete:'متأكد من الحذف؟', saved:'تم الحفظ', error:'حصل خطأ',
+    overviewSub:'ملخص سريع لشغل النهاردة', customersSub:'ملفات العملاء وعربياتهم', appointmentsSub:'حجز ومواعيد الفروع',
+    branchesSub:'عناوين الفروع ومواعيد العمل', teamSub:'حسابات الموظفين والتارجت', commissionsSub:'عمولات الشهر لكل موظف', reportsSub:'تقارير قابلة للتنزيل',
+    hours:'ساعات العمل 11:00 ص – 8:00 م، والجمعة 2:00 م – 8:00 م', map:'الخريطة', openMap:'افتح الخريطة',
+    from:'من', to:'إلى', all:'الكل', staffOnly:'موظف', manager:'مدير', appointment:'موعد', customer:'عميل', count:'عدد العملاء',
+    revenue:'إجمالي الشغل', collected:'محصّل', outstanding:'متبقي', jobs:'أوردرات'
+  },
+  en:{ overview:'Overview', customers:'Customers', appointments:'Appointments', branches:'Branches', team:'Team', commissions:'Commissions', reports:'Reports',
+    admin:'Management', crm:'Customer management', logout:'Log out', newCustomer:'+ New customer', newAppointment:'+ New appointment', addStaff:'+ Staff',
+    today:'Today', customersCount:'Total customers', monthNew:'New this month', appointmentsToday:"Today's appointments", pendingFollowups:'Due follow-ups',
+    upcoming:'Upcoming appointments', latestCustomers:'Latest customers', name:'Name', phone:'Phone', car:'Car', staff:'Staff', date:'Date', time:'Time',
+    branch:'Branch', services:'Services', status:'Status', actions:'Actions', save:'Save', cancel:'Cancel', delete:'Delete', edit:'Edit',
+    search:'Search name or phone', noData:'Nothing here yet', address:'Address', notes:'Notes', make:'Make', model:'Model', year:'Year',
+    target:'Monthly target', commission:'Commission', paid:'Paid', unpaid:'Unpaid', month:'Month', total:'Total', role:'Role',
+    download:'Download CSV', password:'Password', add:'Add', close:'Close', confirmDelete:'Delete this?', saved:'Saved', error:'Something went wrong',
+    overviewSub:'A quick look at today', customersSub:'Customer files and cars', appointmentsSub:'Branch bookings',
+    branchesSub:'Branch addresses and hours', teamSub:'Staff accounts and targets', commissionsSub:'Monthly commission per staff member', reportsSub:'Downloadable reports',
+    hours:'Hours 11:00–20:00, Friday 14:00–20:00', map:'Map', openMap:'Open map',
+    from:'From', to:'To', all:'All', staffOnly:'Staff', manager:'Manager', appointment:'Appointment', customer:'Customer', count:'Customers',
+    revenue:'Total work', collected:'Collected', outstanding:'Outstanding', jobs:'Jobs'
+  }
+};
+const state = { user:null, section:'overview', lang:'ar', theme:'light', data:{}, cache:{} };
 const $ = (s,r=document)=>r.querySelector(s);
-const esc = (s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = (n)=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م';
-const today = ()=> new Date().toISOString().slice(0,10);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const t = k => (T[state.lang]||T.ar)[k] || k;
+const svcName = code => { const s = SERVICES.find(x=>x[0]===code); return s ? (state.lang==='ar'?s[1]:s[2]) : code; };
+const statusMeta = code => APPT_STATUS.find(s=>s[0]===code) || ['','—','—',''];
+const statusName = code => { const s = statusMeta(code); return state.lang==='ar'?s[1]:s[2]; };
+const money = n => Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0}) + (state.lang==='ar'?' ج.م':' EGP');
+const todayISO = () => { const d=new Date(); return d.toISOString().slice(0,10); };
+const monthISO = () => new Date().toISOString().slice(0,7);
 
-function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
+function toast(msg){ const el=$('#toast'); el.textContent=msg; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),2000); }
+function openDialog(html){ $('#dialog').innerHTML = html; $('#overlay').classList.add('on'); }
+function closeDialog(){ $('#overlay').classList.remove('on'); $('#dialog').innerHTML=''; }
+$('#overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeDialog(); });
 
 async function api(path, opts={}){
   const res = await fetch('/api/'+path, { headers:{'content-type':'application/json'}, ...opts });
-  if(!res.ok){ let m='خطأ'; try{ m=(await res.json()).error||m }catch(e){} throw new Error(m); }
+  if(res.status===401){ showLogin(); throw new Error('unauthorized'); }
+  if(!res.ok){ let m=t('error'); try{ const j=await res.json(); m=j.error||m; }catch(e){} throw new Error(m); }
   return res.status===204?null:res.json();
 }
 
-function go(view){
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
-  $('#view-'+view).classList.add('on');
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===view));
-  if(view==='dash') loadDash();
-  if(view==='jobs') loadJobs();
-  if(view==='customers') loadCustomers();
-  if(view==='quotes') loadQuotes();
-  if(view==='payments') loadPayments();
-  if(view==='followups') loadFollowups();
-  if(view==='users') loadUsers();
+/* ---------- theme & language ---------- */
+function applyTheme(th){
+  state.theme = th; document.documentElement.setAttribute('data-theme', th);
+  localStorage.setItem('crm-theme', th);
+  const b = $('#theme-btn'); if(b) b.title = th==='dark' ? (state.lang==='ar'?'الوضع الفاتح':'Light mode') : (state.lang==='ar'?'الوضع الداكن':'Dark mode');
 }
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.view));
-
-function sheet(html){ $('#sheet-inner').innerHTML = html; $('#sheet').classList.add('on'); }
-function closeSheet(){ $('#sheet').classList.remove('on'); $('#sheet-inner').innerHTML=''; }
-$('#sheet').onclick = (e)=>{ if(e.target.id==='sheet') closeSheet(); };
-
-async function loadDash(){
-  const s = await api('stats');
-  $('#stats').innerHTML = [
-    ['عملاء', s.customers],
-    ['شغل مفتوح', s.jobs_open],
-    ['اتسلم', s.jobs_delivered],
-    ['متابعات مستحقة', s.followups_due],
-    ['إجمالي الشغل', money(s.revenue)],
-    ['محصّل', money(s.collected)],
-    ['متبقي', money(s.outstanding)],
-    ['إجمالي الأوردرات', s.jobs_total],
-  ].map(function(p){ return '<div class="stat"><small>'+p[0]+'</small><b>'+p[1]+'</b></div>'; }).join('');
-
-  const fus = await api('followups?scope=open');
-  const due = fus.filter(f=>f.due_at<=today());
-  $('#dash-followups').innerHTML = due.length
-    ? due.slice(0,5).map(f=>'<div class="item"><h3>'+esc(f.customer_name||'—')+'</h3><div class="meta">'+esc(f.note||'')+' · '+esc(f.due_at)+'</div></div>').join('')
-    : '<div class="muted">مفيش متابعات مستحقة النهاردة.</div>';
-
-  const jobs = await api('jobs');
-  $('#dash-jobs').innerHTML = jobs.slice(0,5).map(j=>'<div class="item"><div class="row" style="justify-content:space-between"><h3>'+esc(j.customer_name)+'</h3><span class="pill '+j.status+'">'+(STATUS[j.status]||j.status)+'</span></div><div class="meta">'+esc(j.title||j.film_type||'')+' · '+money(j.price)+' · مدفوع '+money(j.paid)+'</div></div>').join('') || '<div class="muted">لسه مفيش شغل.</div>';
+function toggleTheme(){ applyTheme(state.theme==='dark'?'light':'dark'); }
+function applyLang(lang){
+  state.lang = lang; localStorage.setItem('crm-lang', lang);
+  document.documentElement.lang = lang; document.documentElement.dir = lang==='ar'?'rtl':'ltr';
+  const lb = $('#lang-btn'); if(lb) lb.textContent = lang==='ar'?'EN':'ع';
+  const ll = $('#login-lang'); if(ll) ll.textContent = lang==='ar'?'English':'العربية';
+  const lt = $('#login-theme'); if(lt) lt.textContent = state.theme==='dark' ? (lang==='ar'?'الوضع الفاتح':'Light mode') : (lang==='ar'?'الوضع الداكن':'Dark mode');
+  renderLogin();
+  if(state.user) render();
 }
-
-async function loadCustomers(){
-  const q = ($('#cust-q')||{}).value || '';
-  const rows = await api('customers?q='+encodeURIComponent(q));
-  state.customers = rows;
-  $('#customers-list').innerHTML = rows.length ? rows.map(c=>
-    '<div class="item">'+
-      '<div class="row" style="justify-content:space-between"><h3>'+esc(c.name)+'</h3><span class="money">'+money(c.total-c.paid)+' متبقي</span></div>'+
-      '<div class="meta">'+esc(c.phone)+(c.phone2?' · '+esc(c.phone2):'')+' · '+c.vehicles+' عربية · '+c.jobs+' أوردر</div>'+
-      '<div class="row" style="margin-top:8px">'+
-        '<button class="btn small ghost" onclick="viewCustomer('+c.id+')">التفاصيل</button>'+
-        '<button class="btn small ghost" onclick="openJob(null,'+c.id+')">+ شغل</button>'+
-        '<button class="btn small ghost" onclick="openCustomer('+c.id+')">تعديل</button>'+
-      '</div>'+
-    '</div>').join('') : '<div class="empty">مفيش عملاء لسه. اضغط «عميل جديد».</div>';
-}
-
-function openCustomer(id){
-  const c = id ? (state.customers.find(x=>x.id==id) || {}) : {};
-  sheet('<h2>'+(id?'تعديل عميل':'عميل جديد')+'</h2>'+
-    '<div class="field"><label>الاسم</label><input id="f-name" value="'+esc(c.name||'')+'"></div>'+
-    '<div class="grid2"><div class="field"><label>تليفون</label><input id="f-phone" inputmode="tel" value="'+esc(c.phone||'')+'"></div>'+
-    '<div class="field"><label>تليفون 2</label><input id="f-phone2" inputmode="tel" value="'+esc(c.phone2||'')+'"></div></div>'+
-    '<div class="field"><label>العنوان</label><input id="f-address" value="'+esc(c.address||'')+'"></div>'+
-    '<div class="field"><label>ملاحظات</label><textarea id="f-notes">'+esc(c.notes||'')+'</textarea></div>'+
-    '<div class="actions"><button class="btn grow" onclick="saveCustomer('+(id||'null')+')">حفظ</button>'+
-    '<button class="btn ghost" onclick="closeSheet()">إلغاء</button>'+
-    (id?'<button class="btn danger" onclick="delCustomer('+id+')">حذف</button>':'')+'</div>');
-}
-
-async function saveCustomer(id){
-  const payload = { name:$('#f-name').value, phone:$('#f-phone').value, phone2:$('#f-phone2').value, address:$('#f-address').value, notes:$('#f-notes').value };
-  if(!payload.name.trim()) return toast('اكتب اسم العميل');
-  await api('customers'+(id?('/'+id):''), { method:id?'PUT':'POST', body:JSON.stringify(payload) });
-  closeSheet(); toast('تم الحفظ'); loadCustomers();
-}
-async function delCustomer(id){
-  if(!confirm('حذف العميل وكل شغله؟')) return;
-  await api('customers/'+id, { method:'DELETE' }); closeSheet(); toast('اتحذف'); loadCustomers();
-}
-async function viewCustomer(id){
-  const d = await api('customers/'+id), c = d.customer;
-  const veh = d.vehicles.map(v=>'<div class="meta">• '+esc([v.make,v.model,v.year].filter(Boolean).join(' '))+(v.plate?' · '+esc(v.plate):'')+'</div>').join('') || '<div class="meta muted">مفيش عربيات مسجلة.</div>';
-  const jobs = d.jobs.map(j=>'<div class="meta">• '+esc(j.title||j.film_type||'شغل')+' — '+(STATUS[j.status]||j.status)+' — '+money(j.price)+' (مدفوع '+money(j.paid)+')</div>').join('') || '<div class="meta muted">مفيش شغل.</div>';
-  sheet('<h2>'+esc(c.name)+'</h2><div class="meta">'+esc(c.phone)+(c.phone2?' · '+esc(c.phone2):'')+'</div>'+
-    (c.address?'<div class="meta">'+esc(c.address)+'</div>':'')+
-    '<div style="margin-top:12px"><b>العربيات</b>'+veh+'</div>'+
-    '<div style="margin-top:12px"><b>الشغل</b>'+jobs+'</div>'+
-    '<div class="actions"><button class="btn grow" onclick="openJob(null,'+c.id+')">+ شغل جديد</button><button class="btn ghost" onclick="closeSheet()">إغلاق</button></div>');
-}
-
-function jobFilters(){
-  const opts = [['','الكل']].concat(Object.entries(STATUS));
-  $('#job-filters').innerHTML = opts.map(p=>'<button class="'+(state.jobStatus===p[0]?'on':'')+'" onclick="setJobStatus(\''+p[0]+'\')">'+p[1]+'</button>').join('');
-}
-function setJobStatus(s){ state.jobStatus=s; loadJobs(); }
-
-async function loadJobs(){
-  jobFilters();
-  const q = ($('#job-q')||{}).value || '';
-  const rows = await api('jobs?status='+encodeURIComponent(state.jobStatus)+'&q='+encodeURIComponent(q));
-  $('#jobs-list').innerHTML = rows.length ? rows.map(j=>
-    '<div class="item">'+
-      '<div class="row" style="justify-content:space-between"><h3>'+esc(j.customer_name)+'</h3><span class="pill '+j.status+'">'+(STATUS[j.status]||j.status)+'</span></div>'+
-      '<div class="meta">'+esc(j.title||j.film_type||'')+(j.v_make?' · '+esc([j.v_make,j.v_model].filter(Boolean).join(' ')):'')+(j.v_plate?' · '+esc(j.v_plate):'')+'</div>'+
-      '<div class="meta"><span class="money">'+money(j.price)+'</span> · مدفوع '+money(j.paid)+' · متبقي '+money(j.price-j.paid)+(j.due_date?' · تسليم '+esc(j.due_date):'')+'</div>'+
-      '<div class="row" style="margin-top:8px">'+
-        '<button class="btn small ghost" onclick="openJob('+j.id+')">تعديل</button>'+
-        '<button class="btn small ghost" onclick="openPayment(null,'+j.id+','+(j.price-j.paid)+')">+ دفعة</button>'+
-        '<button class="btn small ghost" onclick="openFollowup('+j.customer_id+','+j.id+')">+ متابعة</button>'+
-      '</div>'+
-    '</div>').join('') : '<div class="empty">مفيش شغل في الفلتر ده.</div>';
-}
-
-async function customerOptions(selected){
-  const list = state.customers.length ? state.customers : await api('customers');
-  state.customers = list;
-  return list.map(c=>'<option value="'+c.id+'" '+(c.id==selected?'selected':'')+'>'+esc(c.name)+' — '+esc(c.phone)+'</option>').join('') || '<option value="">مفيش عملاء — ضيف عميل الأول</option>';
-}
-
-async function openJob(id, presetCustomer){
-  let j = null;
-  if(id){ const rows = await api('jobs'); j = rows.find(x=>x.id==id) || null; }
-  const custs = await customerOptions(j?j.customer_id:presetCustomer);
-  sheet('<h2>'+(id?'تعديل شغل':'شغل جديد')+'</h2>'+
-    '<div class="field"><label>العميل</label><select id="j-cust">'+custs+'</select></div>'+
-    '<div class="grid2">'+
-      '<div class="field"><label>نوع الفيلم</label><select id="j-film">'+FILM.map(f=>'<option '+(j&&j.film_type===f?'selected':'')+'>'+f+'</option>').join('')+'</select></div>'+
-      '<div class="field"><label>الحالة</label><select id="j-status">'+Object.entries(STATUS).map(p=>'<option value="'+p[0]+'" '+(j&&j.status===p[0]?'selected':'')+'>'+p[1]+'</option>').join('')+'</select></div>'+
-    '</div>'+
-    '<div class="field"><label>الوصف</label><input id="j-title" value="'+esc(j?j.title:'')+'" placeholder="مثال: PPF أمامي + تظليل"></div>'+
-    '<div class="grid2">'+
-      '<div class="field"><label>السعر</label><input id="j-price" inputmode="decimal" value="'+(j?j.price:'')+'"></div>'+
-      '<div class="field"><label>تاريخ التسليم</label><input id="j-due" type="date" value="'+esc(j?j.due_date:'')+'"></div>'+
-    '</div>'+
-    '<div class="field"><label>ملاحظات</label><textarea id="j-notes">'+esc(j?j.notes:'')+'</textarea></div>'+
-    '<div class="actions"><button class="btn grow" onclick="saveJob('+(id||'null')+')">حفظ</button>'+
-    '<button class="btn ghost" onclick="closeSheet()">إلغاء</button>'+
-    (id?'<button class="btn danger" onclick="delJob('+id+')">حذف</button>':'')+'</div>');
-}
-
-async function saveJob(id){
-  const cust = $('#j-cust').value;
-  if(!cust) return toast('ضيف عميل الأول');
-  const payload = { customer_id:Number(cust), film_type:$('#j-film').value, status:$('#j-status').value,
-    title:$('#j-title').value, price:$('#j-price').value, due_date:$('#j-due').value, notes:$('#j-notes').value };
-  await api('jobs'+(id?('/'+id):''), { method:id?'PUT':'POST', body:JSON.stringify(payload) });
-  closeSheet(); toast('تم الحفظ'); loadJobs();
-}
-async function delJob(id){ if(!confirm('حذف الشغل ده؟')) return; await api('jobs/'+id,{method:'DELETE'}); closeSheet(); toast('اتحذف'); loadJobs(); }
-
-async function loadQuotes(){
-  const rows = await api('quotes');
-  $('#quotes-list').innerHTML = rows.length ? rows.map(q=>
-    '<div class="item">'+
-      '<div class="row" style="justify-content:space-between"><h3>'+esc(q.customer_name)+'</h3><span class="pill '+q.status+'">'+(QSTATUS[q.status]||q.status)+'</span></div>'+
-      '<div class="meta">'+esc(q.title||'عرض')+' · <span class="money">'+money(q.total)+'</span></div>'+
-      '<div class="row" style="margin-top:8px"><button class="btn small ghost" onclick="openQuote('+q.id+')">تعديل</button>'+
-      '<button class="btn small danger" onclick="delQuote('+q.id+')">حذف</button></div>'+
-    '</div>').join('') : '<div class="empty">مفيش عروض أسعار.</div>';
-}
-
-async function openQuote(id){
-  let q = null;
-  if(id){ const rows = await api('quotes'); q = rows.find(x=>x.id==id) || null; }
-  const items = q ? JSON.parse(q.items||'[]') : [{desc:'',qty:1,price:0}];
-  const custs = await customerOptions(q?q.customer_id:null);
-  sheet('<h2>'+(id?'تعديل عرض':'عرض سعر جديد')+'</h2>'+
-    '<div class="field"><label>العميل</label><select id="q-cust">'+custs+'</select></div>'+
-    '<div class="field"><label>العنوان</label><input id="q-title" value="'+esc(q?q.title:'')+'" placeholder="مثال: PPF كامل - كورولا 2023"></div>'+
-    '<div class="field"><label>البنود</label><div id="q-items"></div><button class="btn small ghost" onclick="addQuoteItem()">+ بند</button></div>'+
-    '<div class="field"><label>الحالة</label><select id="q-status">'+Object.entries(QSTATUS).map(p=>'<option value="'+p[0]+'" '+(q&&q.status===p[0]?'selected':'')+'>'+p[1]+'</option>').join('')+'</select></div>'+
-    '<div class="actions"><button class="btn grow" onclick="saveQuote('+(id||'null')+')">حفظ</button><button class="btn ghost" onclick="closeSheet()">إلغاء</button></div>');
-  window.__items = items;
-  renderQuoteItems();
-}
-function renderQuoteItems(){
-  const box = $('#q-items'); if(!box) return;
-  box.innerHTML = window.__items.map((it,i)=>
-    '<div style="margin-bottom:6px"><input placeholder="البند" value="'+esc(it.desc)+'" oninput="window.__items['+i+'].desc=this.value">'+
-    '<div class="grid2" style="margin-top:6px">'+
-      '<input placeholder="كمية" inputmode="decimal" value="'+esc(it.qty)+'" oninput="window.__items['+i+'].qty=this.value">'+
-      '<input placeholder="سعر" inputmode="decimal" value="'+esc(it.price)+'" oninput="window.__items['+i+'].price=this.value">'+
-    '</div></div>').join('');
-}
-function addQuoteItem(){ window.__items.push({desc:'',qty:1,price:0}); renderQuoteItems(); }
-async function saveQuote(id){
-  const cust = $('#q-cust').value;
-  if(!cust) return toast('ضيف عميل الأول');
-  const payload = { customer_id:Number(cust), title:$('#q-title').value, items:window.__items, status:$('#q-status').value };
-  await api('quotes'+(id?('/'+id):''), { method:id?'PUT':'POST', body:JSON.stringify(payload) });
-  closeSheet(); toast('تم الحفظ'); loadQuotes();
-}
-async function delQuote(id){ if(!confirm('حذف العرض؟')) return; await api('quotes/'+id,{method:'DELETE'}); toast('اتحذف'); loadQuotes(); }
-
-async function loadPayments(){
-  const rows = await api('payments');
-  $('#payments-list').innerHTML = rows.length ? rows.map(p=>
-    '<div class="item"><div class="row" style="justify-content:space-between"><h3>'+esc(p.customer_name)+'</h3><span class="money">'+money(p.amount)+'</span></div>'+
-    '<div class="meta">'+esc(p.job_title||'')+' · '+esc(p.method)+' · '+esc(p.paid_at)+'</div>'+
-    '<div class="row" style="margin-top:8px"><button class="btn small danger" onclick="delPayment('+p.id+')">حذف</button></div></div>').join('')
-    : '<div class="empty">مفيش مدفوعات مسجلة.</div>';
-}
-async function openPayment(id, jobId, remaining){
-  const jobs = await api('jobs');
-  const opts = jobs.map(j=>'<option value="'+j.id+'" '+(j.id==jobId?'selected':'')+'>'+esc(j.customer_name)+' — '+esc(j.title||j.film_type||'')+' (متبقي '+money(j.price-j.paid)+')</option>').join('');
-  sheet('<h2>تسجيل دفعة</h2>'+
-    '<div class="field"><label>الأوردر</label><select id="p-job">'+opts+'</select></div>'+
-    '<div class="grid2"><div class="field"><label>المبلغ</label><input id="p-amount" inputmode="decimal" value="'+(remaining||'')+'"></div>'+
-    '<div class="field"><label>الطريقة</label><select id="p-method"><option>cash</option><option>instapay</option><option>wallet</option><option>card</option><option>transfer</option></select></div></div>'+
-    '<div class="field"><label>التاريخ</label><input id="p-date" type="date" value="'+today()+'"></div>'+
-    '<div class="field"><label>ملاحظة</label><input id="p-note"></div>'+
-    '<div class="actions"><button class="btn grow" onclick="savePayment()">حفظ</button><button class="btn ghost" onclick="closeSheet()">إلغاء</button></div>');
-}
-async function savePayment(){
-  const payload = { job_id:Number($('#p-job').value), amount:$('#p-amount').value, method:$('#p-method').value, paid_at:$('#p-date').value, note:$('#p-note').value };
-  if(!payload.job_id) return toast('مفيش أوردر');
-  if(!Number(payload.amount)) return toast('اكتب المبلغ');
-  await api('payments',{method:'POST',body:JSON.stringify(payload)}); closeSheet(); toast('تم تسجيل الدفعة'); loadPayments();
-}
-async function delPayment(id){ if(!confirm('حذف الدفعة؟')) return; await api('payments/'+id,{method:'DELETE'}); toast('اتحذفت'); loadPayments(); }
-
-async function loadFollowups(){
-  const rows = await api('followups?scope=all');
-  $('#followups-list').innerHTML = rows.length ? rows.map(f=>
-    '<div class="item" style="'+(f.done?'opacity:.55':'')+'">'+
-      '<div class="row" style="justify-content:space-between"><h3>'+esc(f.customer_name||'—')+'</h3>'+
-      '<span class="pill '+(f.done?'done':(f.due_at<=today()?'cancelled':'new'))+'">'+(f.done?'خلصت':(f.due_at<=today()?'مستحقة':'قادمة'))+'</span></div>'+
-      '<div class="meta">'+esc(f.note||'')+' · '+esc(f.due_at)+(f.job_title?' · '+esc(f.job_title):'')+'</div>'+
-      '<div class="row" style="margin-top:8px">'+
-        '<button class="btn small ghost" onclick="toggleFollowup('+f.id+','+(f.done?0:1)+','+JSON.stringify(f.note||'')+','+JSON.stringify(f.due_at)+')">'+(f.done?'إرجاع':'تم')+'</button>'+
-        '<button class="btn small danger" onclick="delFollowup('+f.id+')">حذف</button>'+
-      '</div></div>').join('') : '<div class="empty">مفيش متابعات.</div>';
-}
-async function openFollowup(customerId, jobId){
-  const custs = await customerOptions(customerId);
-  sheet('<h2>متابعة جديدة</h2>'+
-    '<div class="field"><label>العميل</label><select id="fu-cust">'+custs+'</select></div>'+
-    '<div class="field"><label>التاريخ</label><input id="fu-due" type="date" value="'+today()+'"></div>'+
-    '<div class="field"><label>المطلوب</label><input id="fu-note" placeholder="مثال: أتصل أأكد ميعاد التركيب"></div>'+
-    '<div class="actions"><button class="btn grow" onclick="saveFollowup('+(jobId||'null')+')">حفظ</button><button class="btn ghost" onclick="closeSheet()">إلغاء</button></div>');
-}
-async function saveFollowup(jobId){
-  const payload = { customer_id:Number($('#fu-cust').value)||null, job_id:jobId||null, due_at:$('#fu-due').value, note:$('#fu-note').value };
-  if(!payload.due_at) return toast('اختار التاريخ');
-  await api('followups',{method:'POST',body:JSON.stringify(payload)}); closeSheet(); toast('تم'); loadFollowups();
-}
-async function toggleFollowup(id, done, note, due){
-  await api('followups/'+id,{method:'PUT',body:JSON.stringify({done:done, note:note, due_at:due})}); loadFollowups();
-}
-async function delFollowup(id){ if(!confirm('حذف المتابعة؟')) return; await api('followups/'+id,{method:'DELETE'}); loadFollowups(); }
+function toggleLang(){ applyLang(state.lang==='ar'?'en':'ar'); }
 
 /* ---------- auth ---------- */
-let authMode = 'login';
-function showAuth(mode){
-  authMode = mode;
-  $('#auth').style.display = 'flex';
-  $('#auth-name-wrap').style.display = mode === 'bootstrap' ? 'block' : 'none';
-  $('#a-btn').textContent = mode === 'bootstrap' ? 'إنشاء الحساب' : 'دخول';
-  $('#auth-sub').textContent = mode === 'bootstrap' ? 'أول مرة: اعمل حساب المدير' : 'ادخل بإيميلك والباسورد';
-  $('#auth-err').textContent = '';
+let authMode='login';
+function renderLogin(){
+  $('#login-title').textContent = authMode==='bootstrap' ? (state.lang==='ar'?'أول مرة: اعمل حساب المدير':'First run: create the admin') : (state.lang==='ar'?'تسجيل الدخول':'Sign in');
+  $('#login-sub').textContent = authMode==='bootstrap' ? (state.lang==='ar'?'ده أول تشغيل للنظام، اعمل حسابك كمدير':'This is the first run, create your admin account') : (state.lang==='ar'?'ادخل ببيانات حسابك للوصول إلى النظام':'Sign in to reach the CRM');
+  $('#login-btn').textContent = authMode==='bootstrap' ? (state.lang==='ar'?'إنشاء الحساب':'Create account') : (state.lang==='ar'?'دخول':'Sign in');
+  $('#name-field').hidden = authMode!=='bootstrap';
 }
-async function submitAuth(){
-  const email = $('#a-email').value.trim(), pass = $('#a-pass').value;
-  $('#auth-err').textContent = '';
-  if(!email || !pass){ $('#auth-err').textContent = 'اكتب الإيميل والباسورد'; return; }
-  const path = authMode === 'bootstrap' ? 'bootstrap' : 'login';
-  const payload = { email: email, password: pass };
-  if(authMode === 'bootstrap') payload.name = $('#a-name').value;
+function showLogin(mode){ authMode = mode||'login'; $('#shell').hidden=true; $('#login').hidden=false; renderLogin(); }
+async function submitAuth(e){
+  e.preventDefault();
+  const email=$('#a-email').value.trim(), pass=$('#a-pass').value;
+  $('#login-err').textContent='';
+  if(!email||!pass){ $('#login-err').textContent = state.lang==='ar'?'اكتب الإيميل والباسورد':'Enter email and password'; return; }
+  const payload={email,password:pass};
+  if(authMode==='bootstrap') payload.name=$('#a-name').value;
   try{
-    const res = await fetch('/api/'+path, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(payload) });
+    const res = await fetch('/api/'+(authMode==='bootstrap'?'bootstrap':'login'), {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
     const data = await res.json();
-    if(!res.ok) throw new Error(data.error || 'خطأ');
-    $('#auth').style.display = 'none';
-    await startApp();
-  }catch(e){ $('#auth-err').textContent = e.message; }
+    if(!res.ok) throw new Error(data.error||t('error'));
+    await boot();
+  }catch(err){ $('#login-err').textContent = err.message; }
 }
-async function logout(){
-  await fetch('/api/logout', { method:'POST' });
-  location.reload();
+async function logout(){ await fetch('/api/logout',{method:'POST'}); state.user=null; showLogin('login'); }
+
+/* ---------- nav ---------- */
+const ICONS = {
+  overview:'<path d="M3 3h7v7H3zM14 3h7v4h-7zM14 10h7v11h-7zM3 13h7v8H3z"/>',
+  customers:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
+  appointments:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  branches:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  team:'<path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87"/>',
+  commissions:'<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.6-1-1.6-1.5-2.7-1.5-1.5 0-2.6.9-2.6 2s1 1.7 2.6 2c1.7.3 2.8.9 2.8 2.1 0 1.2-1.2 2-2.8 2-1.2 0-2.2-.5-2.8-1.6"/><path d="M12 6.5v11"/>',
+  reports:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 15h6M9 11h3"/>',
+};
+const NAV = [
+  ['overview','overview','overview'],
+  ['customers','customers','customers'],
+  ['appointments','appointments','appointments'],
+  ['branches','branches','branches'],
+  ['team','team','team','admin'],
+  ['commissions','commissions','commissions','admin'],
+  ['reports','reports','reports'],
+];
+function renderNav(){
+  const isAdmin = state.user.role==='admin';
+  $('#nav').innerHTML = NAV.filter(n=>!n[3] || isAdmin).map(n=>
+    '<button class="nav-item '+(state.section===n[0]?'active':'')+'" onclick="go(\''+n[0]+'\')">'+
+      '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n[1]]+'</svg>'+t(n[2])+'</button>'
+  ).join('');
+  $('#nav-caption').textContent = t('admin');
+}
+function go(section){ state.section=section; renderNav(); render(); $('#sidebar').classList.remove('open'); }
+function primaryAction(){
+  if(state.section==='customers'||state.section==='overview') return openCustomer();
+  if(state.section==='appointments') return openAppointment();
+  if(state.section==='team') return openStaff();
+  if(state.section==='branches') return toast(t('noData'));
+  return openCustomer();
 }
 
-/* ---------- users ---------- */
-async function loadUsers(){
+function render(){
+  renderNav();
+  const label = t(state.section);
+  $('#crumb-page').textContent = label;
+  $('#crumb-root').textContent = t('crm');
+  $('#user-name').textContent = state.user.name || state.user.email;
+  $('#user-email').textContent = state.user.email;
+  $('#user-initial').textContent = (state.user.name||state.user.email).slice(0,1).toUpperCase();
+  $('#today-label').textContent = new Date().toLocaleDateString(state.lang==='ar'?'ar-EG':'en-GB',{weekday:'long',day:'numeric',month:'long'});
+  const pa = $('#top-action');
+  pa.textContent = state.section==='appointments'?t('newAppointment') : state.section==='team'?t('addStaff') : t('newCustomer');
+  const pages = { overview:pageOverview, customers:pageCustomers, appointments:pageAppointments, branches:pageBranches, team:pageTeam, commissions:pageCommissions, reports:pageReports };
+  $('#page').innerHTML = '<div class="empty">…</div>';
+  (pages[state.section]||pageOverview)();
+}
+function heading(titleKey, subKey, actionsHtml){
+  return '<div class="page-heading"><div><div class="eyebrow">'+t('crm')+'</div><h1>'+t(titleKey)+'</h1><p>'+t(subKey)+'</p></div>'+
+         '<div class="heading-actions">'+(actionsHtml||'')+'</div></div>';
+}
+
+/* ---------- overview ---------- */
+async function pageOverview(){
+  const [stats, appts, customers] = await Promise.all([
+    api('stats'),
+    api('appointments?date='+todayISO()),
+    api('customers'),
+  ]);
+  const month = monthISO();
+  const monthNew = customers.filter(c=>(c.created_at||'').slice(0,7)===month).length;
+  const upcoming = await api('appointments');
+  const next = upcoming.filter(a=>a.date>=todayISO() && a.status!=='cancelled').slice(0,6);
+  const metrics = [
+    ['customersCount', customers.length, ICONS.customers],
+    ['monthNew', monthNew, ICONS.team],
+    ['appointmentsToday', appts.length, ICONS.appointments],
+    ['outstanding', money(stats.outstanding), ICONS.commissions],
+  ];
+  const html = heading('overview','overviewSub') +
+    '<div class="metrics-grid">'+metrics.map(m=>'<div class="metric-card"><div class="metric-top"><div class="metric-icon"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">'+m[2]+'</svg></div></div>'+
+      '<div class="metric-label">'+t(m[0])+'</div><div class="metric-value">'+m[1]+'</div></div>').join('')+'</div>'+
+    '<div class="grid-2">'+
+      '<div class="panel"><div class="panel-head"><div><h2>'+t('upcoming')+'</h2></div><button class="btn btn-ghost btn-sm" onclick="go(\'appointments\')">'+t('appointments')+'</button></div>'+
+        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>'+t('date')+'</th><th>'+t('time')+'</th><th>'+t('customer')+'</th><th>'+t('branch')+'</th><th>'+t('status')+'</th></tr></thead><tbody>'+
+        (next.length?next.map(a=>'<tr><td class="mono">'+esc(a.date)+'</td><td class="mono">'+esc(a.time)+'</td><td class="cell-strong">'+esc(a.customer_name)+'</td><td>'+esc(a.branch_name)+'</td><td>'+statusBadge(a.status)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">'+t('noData')+'</td></tr>')+
+        '</tbody></table></div></div>'+
+      '<div class="panel"><div class="panel-head"><div><h2>'+t('latestCustomers')+'</h2></div><button class="btn btn-ghost btn-sm" onclick="go(\'customers\')">'+t('customers')+'</button></div>'+
+        '<div class="panel-body stack">'+(customers.slice(0,5).map(c=>'<div class="rowline"><div><div class="cell-strong">'+esc(c.name)+'</div><div class="mini">'+esc([c.make,c.model,c.year].filter(Boolean).join(' '))+'</div></div><div class="mini mono" dir="ltr">'+esc(c.phone)+'</div></div>').join('')||'<div class="empty">'+t('noData')+'</div>')+'</div></div>'+
+    '</div>';
+  $('#page').innerHTML = html;
+}
+function statusBadge(code){
+  const s = statusMeta(code);
+  return '<span class="badge '+s[3]+'">'+statusName(code)+'</span>';
+}
+
+/* ---------- customers ---------- */
+async function pageCustomers(q){
+  const term = q!==undefined ? q : (state.cache.custQ||'');
+  state.cache.custQ = term;
+  const rows = await api('customers?q='+encodeURIComponent(term));
+  state.cache.customers = rows;
+  const html = heading('customers','customersSub') +
+    '<div class="panel"><div class="panel-head">'+
+      '<div class="search-wrap" style="max-width:340px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'+
+      '<input placeholder="'+t('search')+'" value="'+esc(term)+'" oninput="pageCustomers(this.value)"></div>'+
+      '<div class="mini">'+rows.length+' '+t('customer')+'</div>'+
+    '</div><div class="table-wrap"><table class="crm-table"><thead><tr>'+
+      '<th>'+t('name')+'</th><th>'+t('phone')+'</th><th>'+t('car')+'</th><th>'+t('staff')+'</th><th>'+t('date')+'</th><th>'+t('actions')+'</th>'+
+      '</tr></thead><tbody>'+
+      (rows.length?rows.map(c=>'<tr>'+
+        '<td class="cell-strong">'+esc(c.name)+'</td>'+
+        '<td class="mono" dir="ltr">'+esc(c.phone)+'</td>'+
+        '<td>'+esc([c.make,c.model,c.year].filter(Boolean).join(' ')||'—')+'</td>'+
+        '<td class="cell-sub">'+esc((c.source_staff||c.created_by||'').split('@')[0])+'</td>'+
+        '<td class="cell-sub mono">'+esc((c.created_at||'').slice(0,10))+'</td>'+
+        '<td><button class="btn btn-ghost btn-sm" onclick="openCustomer('+c.id+')">'+t('edit')+'</button> '+
+        '<button class="btn btn-ghost btn-sm" onclick="openAppointment(null,'+c.id+')">'+t('newAppointment')+'</button></td>'+
+      '</tr>').join(''):'<tr><td colspan="6" class="empty">'+t('noData')+'</td></tr>')+
+      '</tbody></table></div></div>';
+  $('#page').innerHTML = html;
+}
+function openCustomer(id){
+  const c = id ? (state.cache.customers||[]).find(x=>x.id===id)||{} : {};
+  openDialog('<div class="dialog-head"><h3>'+(id?t('edit'):t('newCustomer'))+'</h3><button class="close-x" onclick="closeDialog()">×</button></div>'+
+    '<div class="dialog-body">'+
+      '<div class="field"><label>'+t('name')+'</label><input id="c-name" value="'+esc(c.name||'')+'"></div>'+
+      '<div class="field-row"><div class="field"><label>'+t('phone')+'</label><input id="c-phone" dir="ltr" value="'+esc(c.phone||'')+'"></div>'+
+      '<div class="field"><label>'+t('address')+'</label><input id="c-address" value="'+esc(c.address||'')+'"></div></div>'+
+      '<div class="field-row"><div class="field"><label>'+t('make')+'</label><input id="c-make" value="'+esc(c.make||'')+'"></div>'+
+      '<div class="field"><label>'+t('model')+'</label><input id="c-model" value="'+esc(c.model||'')+'"></div></div>'+
+      '<div class="field-row"><div class="field"><label>'+t('year')+'</label><input id="c-year" dir="ltr" value="'+esc(c.year||'')+'"></div>'+
+      '<div class="field"><label>'+t('notes')+'</label><input id="c-notes" value="'+esc(c.notes||'')+'"></div></div>'+
+      (state.user.role==='admin'?'<div class="field-row"><div class="field"><label>'+t('commission')+'</label><input id="c-commission" dir="ltr" value="'+(c.commission||0)+'"></div>'+
+      '<div class="field"><label>'+t('paid')+'</label><select id="c-paid"><option value="0">'+t('unpaid')+'</option><option value="1" '+(c.commission_paid?'selected':'')+'>'+t('paid')+'</option></select></div></div>':'')+
+    '</div><div class="dialog-foot"><button class="btn btn-ghost" onclick="closeDialog()">'+t('cancel')+'</button>'+
+    '<button class="btn btn-primary" onclick="saveCustomer('+(id||'null')+')">'+t('save')+'</button></div>');
+}
+async function saveCustomer(id){
+  const payload = { name:$('#c-name').value, phone:$('#c-phone').value, address:$('#c-address').value,
+    make:$('#c-make').value, model:$('#c-model').value, year:$('#c-year').value, notes:$('#c-notes').value };
+  if($('#c-commission')) { payload.commission = $('#c-commission').value; payload.commission_paid = $('#c-paid').value==='1'; }
+  if(!payload.name.trim()) return toast(state.lang==='ar'?'اكتب الاسم':'Name is required');
+  try{
+    await api('customers'+(id?('/'+id):''), { method: id?'PUT':'POST', body: JSON.stringify(payload) });
+    closeDialog(); toast(t('saved')); render();
+  }catch(e){ toast(e.message); }
+}
+
+/* ---------- appointments ---------- */
+async function pageAppointments(){
+  const date = state.cache.apptDate!==undefined ? state.cache.apptDate : todayISO();
+  state.cache.apptDate = date;
+  const rows = await api('appointments?date='+encodeURIComponent(date));
+  const html = heading('appointments','appointmentsSub') +
+    '<div class="panel"><div class="panel-head">'+
+      '<div class="filters"><div class="field" style="margin:0"><input type="date" value="'+esc(date)+'" onchange="state.cache.apptDate=this.value;pageAppointments()" style="min-height:38px"></div>'+
+      '<button class="btn btn-ghost btn-sm" onclick="state.cache.apptDate=\'\';pageAppointments()">'+t('all')+'</button></div>'+
+      '<div class="mini">'+rows.length+' '+t('appointment')+'</div>'+
+    '</div><div class="table-wrap"><table class="crm-table"><thead><tr>'+
+      '<th>'+t('date')+'</th><th>'+t('time')+'</th><th>'+t('customer')+'</th><th>'+t('car')+'</th><th>'+t('branch')+'</th><th>'+t('services')+'</th><th>'+t('status')+'</th><th>'+t('actions')+'</th>'+
+      '</tr></thead><tbody>'+
+      (rows.length?rows.map(a=>{
+        let sv=[]; try{ sv=JSON.parse(a.services||'[]'); }catch(e){}
+        return '<tr><td class="mono">'+esc(a.date)+'</td><td class="mono">'+esc(a.time)+'</td>'+
+        '<td class="cell-strong">'+esc(a.customer_name)+'<div class="mini mono" dir="ltr">'+esc(a.customer_phone)+'</div></td>'+
+        '<td>'+esc([a.make,a.model,a.year].filter(Boolean).join(' ')||'—')+'</td>'+
+        '<td>'+esc(a.branch_name)+'</td>'+
+        '<td class="cell-sub">'+esc(sv.slice(0,2).map(svcName).join('، '))+(sv.length>2?' +'+(sv.length-2):'')+'</td>'+
+        '<td>'+statusBadge(a.status)+'</td>'+
+        '<td><button class="btn btn-ghost btn-sm" onclick="openAppointment('+a.id+')">'+t('edit')+'</button></td></tr>';
+      }).join(''):'<tr><td colspan="8" class="empty">'+t('noData')+'</td></tr>')+
+      '</tbody></table></div></div>';
+  $('#page').innerHTML = html;
+}
+async function openAppointment(id, customerId){
+  const [customers, branches] = await Promise.all([api('customers'), api('branches')]);
+  let a = null;
+  if(id){ const all = await api('appointments'); a = all.find(x=>x.id===id)||null; }
+  let chosen=[]; try{ chosen = a?JSON.parse(a.services||'[]'):[]; }catch(e){}
+  window.__svc = chosen;
+  const custOpts = customers.map(c=>'<option value="'+c.id+'" '+(a&&a.customer_id===c.id||customerId===c.id?'selected':'')+'>'+esc(c.name)+' — '+esc(c.phone)+'</option>').join('');
+  const brOpts = branches.map(b=>'<option value="'+b.id+'" '+(a&&a.branch_id===b.id?'selected':'')+'>'+esc(b.name_ar)+'</option>').join('');
+  const stOpts = APPT_STATUS.map(s=>'<option value="'+s[0]+'" '+(a&&a.status===s[0]?'selected':'')+'>'+(state.lang==='ar'?s[1]:s[2])+'</option>').join('');
+  openDialog('<div class="dialog-head"><h3>'+(id?t('edit'):t('newAppointment'))+'</h3><button class="close-x" onclick="closeDialog()">×</button></div>'+
+    '<div class="dialog-body">'+
+      '<div class="field"><label>'+t('customer')+'</label><select id="ap-cust">'+custOpts+'</select></div>'+
+      '<div class="field"><label>'+t('branch')+'</label><select id="ap-branch">'+brOpts+'</select></div>'+
+      '<div class="field-row"><div class="field"><label>'+t('date')+'</label><input id="ap-date" type="date" value="'+esc(a?a.date:(state.cache.apptDate||todayISO()))+'"></div>'+
+      '<div class="field"><label>'+t('time')+'</label><input id="ap-time" type="time" value="'+esc(a?a.time:'11:00')+'"></div></div>'+
+      '<div class="field"><label>'+t('services')+'</label><div id="ap-svc" style="display:flex;flex-wrap:wrap;gap:6px">'+
+        SERVICES.map(s=>'<button type="button" class="btn btn-ghost btn-sm '+(chosen.includes(s[0])?'active':'')+'" data-svc="'+s[0]+'" onclick="toggleSvc(this)" style="'+(chosen.includes(s[0])?'border-color:var(--primary);color:var(--accent-foreground);background:var(--accent)':'')+'">'+(state.lang==='ar'?s[1]:s[2])+'</button>').join('')+
+      '</div></div>'+
+      '<div class="field"><label>'+t('status')+'</label><select id="ap-status">'+stOpts+'</select></div>'+
+      '<div class="field"><label>'+t('notes')+'</label><input id="ap-notes" value="'+esc(a?a.notes:'')+'"></div>'+
+      '<div class="mini">'+t('hours')+'</div>'+
+    '</div><div class="dialog-foot"><button class="btn btn-ghost" onclick="closeDialog()">'+t('cancel')+'</button>'+
+    '<button class="btn btn-primary" onclick="saveAppointment('+(id||'null')+')">'+t('save')+'</button></div>');
+}
+function toggleSvc(btn){
+  const code = btn.dataset.svc;
+  const i = window.__svc.indexOf(code);
+  if(i>=0){ window.__svc.splice(i,1); btn.style.background=''; btn.style.borderColor=''; btn.style.color=''; }
+  else { window.__svc.push(code); btn.style.background='var(--accent)'; btn.style.borderColor='var(--primary)'; btn.style.color='var(--accent-foreground)'; }
+}
+async function saveAppointment(id){
+  const payload = { customer_id:Number($('#ap-cust').value), branch_id:Number($('#ap-branch').value),
+    date:$('#ap-date').value, time:$('#ap-time').value, services:window.__svc, status:$('#ap-status').value, notes:$('#ap-notes').value };
+  if(!payload.date||!payload.time) return toast(state.lang==='ar'?'اختار التاريخ والوقت':'Pick date and time');
+  try{
+    await api('appointments'+(id?('/'+id):''), { method:id?'PUT':'POST', body:JSON.stringify(payload) });
+    closeDialog(); toast(t('saved')); render();
+  }catch(e){ toast(e.message); }
+}
+
+/* ---------- branches ---------- */
+async function pageBranches(){
+  const rows = await api('branches');
+  $('#page').innerHTML = heading('branches','branchesSub') +
+    '<div class="stack">'+rows.map(b=>'<div class="panel" style="margin:0"><div class="panel-body" style="display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap">'+
+      '<div><div class="cell-strong" style="font-size:15px">'+esc(state.lang==='ar'?b.name_ar:b.name_en||b.name_ar)+'</div>'+
+      '<div class="mini" style="margin-top:4px">'+esc(b.address_ar)+'</div>'+
+      '<div class="mini" style="margin-top:4px">'+t('hours')+'</div></div>'+
+      (b.map_url?'<a class="btn btn-ghost btn-sm" href="'+esc(b.map_url)+'" target="_blank" rel="noopener">'+t('openMap')+'</a>':'')+
+    '</div></div>').join('')+'</div>';
+}
+
+/* ---------- team ---------- */
+async function pageTeam(){
   const rows = await api('users');
-  $('#users-list').innerHTML = rows.map(function(u){
-    return '<div class="item">'+
-      '<div class="row" style="justify-content:space-between"><h3>'+esc(u.name||u.email)+'</h3>'+
-      '<span class="pill '+(u.active?'done':'cancelled')+'">'+(u.role==='admin'?'مدير':'موظف')+(u.active?'':' · موقوف')+'</span></div>'+
-      '<div class="meta">'+esc(u.email)+'</div>'+
-      '<div class="row" style="margin-top:8px">'+
-        '<button class="btn small ghost" onclick="toggleUser('+JSON.stringify(u.email)+','+(u.active?0:1)+','+JSON.stringify(u.name||'')+','+JSON.stringify(u.role)+')">'+(u.active?'إيقاف':'تفعيل')+'</button>'+
-        '<button class="btn small ghost" onclick="openUser('+JSON.stringify(u.email)+','+JSON.stringify(u.name||'')+','+JSON.stringify(u.role)+')">تعديل / باسورد</button>'+
-      '</div></div>';
-  }).join('') || '<div class="empty">مفيش موظفين.</div>';
+  $('#page').innerHTML = heading('team','teamSub') +
+    '<div class="panel"><div class="table-wrap"><table class="crm-table"><thead><tr>'+
+    '<th>'+t('name')+'</th><th>'+t('phone')+'</th><th>'+t('role')+'</th><th>'+t('target')+'</th><th>'+t('status')+'</th><th>'+t('actions')+'</th>'+
+    '</tr></thead><tbody>'+rows.map(u=>'<tr>'+
+      '<td class="cell-strong">'+esc(u.name||u.email)+'</td>'+
+      '<td class="mono" dir="ltr">'+esc(u.email)+'</td>'+
+      '<td>'+(u.role==='admin'?'<span class="badge purple">'+t('manager')+'</span>':'<span class="badge">'+t('staffOnly')+'</span>')+'</td>'+
+      '<td class="mono">'+money(u.monthly_target)+'</td>'+
+      '<td>'+(u.active?'<span class="badge green">'+t('paid')+'</span>':'<span class="badge red">'+t('unpaid')+'</span>')+'</td>'+
+      '<td><button class="btn btn-ghost btn-sm" onclick="openStaff('+JSON.stringify(u.email)+')">'+t('edit')+'</button></td>'+
+    '</tr>').join('')+'</tbody></table></div></div>';
 }
-function openUser(email, name, role){
-  sheet('<h2>'+(email?'تعديل موظف':'موظف جديد')+'</h2>'+
-    '<div class="field"><label>الإيميل</label><input id="u-email" value="'+esc(email||'')+'" '+(email?'disabled':'')+'></div>'+
-    '<div class="field"><label>الاسم</label><input id="u-name" value="'+esc(name||'')+'"></div>'+
-    '<div class="field"><label>الدور</label><select id="u-role"><option value="staff" '+(role==='staff'?'selected':'')+'>موظف</option><option value="admin" '+(role==='admin'?'selected':'')+'>مدير</option></select></div>'+
-    '<div class="field"><label>'+(email?'باسورد جديد (سيبه فاضي لو مش عايز تغيره)':'باسورد مبدئي')+'</label><input id="u-pass" type="text" autocomplete="new-password"></div>'+
-    '<div class="actions"><button class="btn grow" onclick="saveUser('+JSON.stringify(email||'')+')">حفظ</button><button class="btn ghost" onclick="closeSheet()">إلغاء</button></div>');
+function openStaff(email){
+  const u = email ? (state.cache.users||[]).find(x=>x.email===email)||{} : {};
+  openDialog('<div class="dialog-head"><h3>'+(email?t('edit'):t('addStaff'))+'</h3><button class="close-x" onclick="closeDialog()">×</button></div>'+
+    '<div class="dialog-body">'+
+      '<div class="field"><label>'+t('name')+'</label><input id="s-name" value="'+esc(u.name||'')+'"></div>'+
+      '<div class="field"><label>'+t('phone')+' (email)</label><input id="s-email" dir="ltr" value="'+esc(email||'')+'" '+(email?'disabled':'')+'></div>'+
+      '<div class="field-row"><div class="field"><label>'+t('role')+'</label><select id="s-role"><option value="staff" '+(u.role==='staff'?'selected':'')+'>'+t('staffOnly')+'</option><option value="admin" '+(u.role==='admin'?'selected':'')+'>'+t('manager')+'</option></select></div>'+
+      '<div class="field"><label>'+t('target')+'</label><input id="s-target" dir="ltr" value="'+(u.monthly_target||0)+'"></div></div>'+
+      '<div class="field"><label>'+t('password')+(email?' ('+t('edit')+')':'')+'</label><input id="s-pass" type="text" dir="ltr" autocomplete="new-password"></div>'+
+    '</div><div class="dialog-foot"><button class="btn btn-ghost" onclick="closeDialog()">'+t('cancel')+'</button>'+
+    '<button class="btn btn-primary" onclick="saveStaff('+JSON.stringify(email||'')+')">'+t('save')+'</button></div>');
 }
-async function saveUser(email){
-  const name = $('#u-name').value, role = $('#u-role').value, pass = $('#u-pass').value;
+async function saveStaff(email){
+  const name=$('#s-name').value, role=$('#s-role').value, pass=$('#s-pass').value, target=$('#s-target').value;
   try{
     if(email){
-      await api('users/'+encodeURIComponent(email), { method:'PUT', body: JSON.stringify({ name: name, role: role, active: 1 }) });
-      if(pass){
-        if(pass.length < 8) return toast('الباسورد لازم 8 حروف');
-        await api('users/'+encodeURIComponent(email)+'/password', { method:'POST', body: JSON.stringify({ password: pass }) });
-      }
+      await api('users/'+encodeURIComponent(email), {method:'PUT', body:JSON.stringify({name, role, active:1})});
+      if(pass) await api('users/'+encodeURIComponent(email)+'/password', {method:'POST', body:JSON.stringify({password:pass})});
+      await api('users/'+encodeURIComponent(email)+'/target', {method:'POST', body:JSON.stringify({monthly_target:target})});
     } else {
-      const e2 = $('#u-email').value.trim();
-      if(!e2) return toast('اكتب الإيميل');
-      if(pass.length < 8) return toast('الباسورد لازم 8 حروف على الأقل');
-      await api('users', { method:'POST', body: JSON.stringify({ email: e2, name: name, role: role, password: pass }) });
+      const e2=$('#s-email').value.trim();
+      if(!e2) return toast('email?');
+      await api('users', {method:'POST', body:JSON.stringify({email:e2, name, role, password:pass, monthly_target:target})});
     }
-    closeSheet(); toast('تم'); loadUsers();
-  }catch(err){ toast(err.message); }
-}
-async function toggleUser(email, active, name, role){
-  await api('users/'+encodeURIComponent(email), { method:'PUT', body: JSON.stringify({ name: name, role: role, active: active }) });
-  loadUsers();
+    closeDialog(); toast(t('saved')); render();
+  }catch(e){ toast(e.message); }
 }
 
-async function startApp(){
+/* ---------- commissions ---------- */
+async function pageCommissions(){
+  const month = state.cache.month || monthISO();
+  state.cache.month = month;
+  const data = await api('commissions?month='+month);
+  const target = {}; data.staff.forEach(s=>target[s.email]=s.monthly_target||0);
+  $('#page').innerHTML = heading('commissions','commissionsSub',
+    '<a class="btn btn-ghost" href="/api/reports/commissions.csv?month='+month+'" download>'+t('download')+'</a>') +
+    '<div class="panel"><div class="panel-head"><div class="field" style="margin:0"><input type="month" value="'+esc(month)+'" onchange="state.cache.month=this.value;pageCommissions()" style="min-height:38px"></div></div>'+
+    '<div class="table-wrap"><table class="crm-table"><thead><tr><th>'+t('staff')+'</th><th>'+t('count')+'</th><th>'+t('target')+'</th><th>'+t('commission')+'</th><th>'+t('paid')+'</th></tr></thead><tbody>'+
+    (data.rows.length?data.rows.map(r=>'<tr><td class="cell-strong">'+esc((r.staff||'').split('@')[0])+'</td>'+
+      '<td class="mono">'+r.customers+'</td><td class="mono">'+money(target[r.staff]||0)+'</td>'+
+      '<td class="mono">'+money(r.commission)+'</td><td class="mono">'+money(r.paid)+'</td></tr>').join('')
+      :'<tr><td colspan="5" class="empty">'+t('noData')+'</td></tr>')+'</tbody></table></div></div>';
+}
+
+/* ---------- reports ---------- */
+async function pageReports(){
+  const cards = [
+    ['customers.csv','customers','customersSub','/api/reports/customers.csv'],
+    ['appointments.csv','appointments','appointmentsSub','/api/reports/appointments.csv'],
+    ['commissions.csv','commissions','commissionsSub','/api/reports/commissions.csv?month='+monthISO()],
+  ];
+  $('#page').innerHTML = heading('reports','reportsSub') +
+    '<div class="stack">'+cards.map(c=>'<div class="panel" style="margin:0"><div class="panel-body" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">'+
+      '<div><div class="cell-strong">'+t(c[1])+'</div><div class="mini">'+t(c[2])+'</div></div>'+
+      '<a class="btn btn-primary btn-sm" href="'+c[3]+'" download>'+t('download')+'</a>'+
+    '</div></div>').join('')+'</div>';
+}
+
+/* ---------- boot ---------- */
+async function boot(){
+  const b = await fetch('/api/bootstrap').then(r=>r.json());
+  if(b.needs_admin){ showLogin('bootstrap'); return; }
   const me = await api('me');
   state.user = me.user;
-  $('#who').textContent = (me.user.name||'') + ' · ' + me.user.email;
-  $('#who').style.cursor = 'pointer';
-  $('#who').title = 'خروج';
-  $('#who').onclick = logout;
-  if(me.user.role === 'admin') $('#tab-users').style.display = 'block';
-  await loadCustomers();
-  go('dash');
+  if(state.user.role==='admin'){ state.cache.users = await api('users'); }
+  $('#login').hidden = true; $('#shell').hidden = false;
+  render();
 }
-
-(async function boot(){
-  try{
-    const b = await fetch('/api/bootstrap').then(r=>r.json());
-    if(b.needs_admin) return showAuth('bootstrap');
-    await startApp();
-  }catch(e){
-    showAuth('login');
-  }
+(async function init(){
+  applyTheme(localStorage.getItem('crm-theme')||'light');
+  applyLang(localStorage.getItem('crm-lang')||'ar');
+  try{ await boot(); }catch(e){ showLogin('login'); }
 })();
 </script>
 </body>

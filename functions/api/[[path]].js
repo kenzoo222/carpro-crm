@@ -53,6 +53,21 @@ async function currentEmail(request, env) {
   return row ? { email: row.email, via: 'session' } : null;
 }
 
+
+function csvCell(v) {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function csvResponse(text, filename) {
+  return new Response('\ufeff' + text, {
+    headers: {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': 'attachment; filename="' + filename + '"',
+    },
+  });
+}
+
 async function ensureUser(env, email) {
   if (!email) return null;
   let row = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
@@ -163,14 +178,20 @@ export async function onRequest(context) {
         if (password.length < 8) return bad('الباسورد لازم 8 حروف على الأقل');
         const exists = await env.DB.prepare('SELECT email FROM users WHERE email = ?').bind(newEmail).first();
         if (exists) return bad('الإيميل ده موجود بالفعل', 409);
-        await env.DB.prepare("INSERT INTO users (email, name, role, password_hash, must_change) VALUES (?,?,?,?,1)")
-          .bind(newEmail, str(b.name) || newEmail.split('@')[0], b.role === 'admin' ? 'admin' : 'staff', await hashPassword(password)).run();
+        await env.DB.prepare("INSERT INTO users (email, name, role, password_hash, must_change, monthly_target) VALUES (?,?,?,?,1,?)")
+          .bind(newEmail, str(b.name) || newEmail.split('@')[0], b.role === 'admin' ? 'admin' : 'staff', await hashPassword(password), num(b.monthly_target)).run();
+        return json({ ok: true });
+      }
+      if (method === 'POST' && id && parts[2] === 'target') {
+        const b = await body(request);
+        await env.DB.prepare('UPDATE users SET monthly_target = ? WHERE email = ?')
+          .bind(num(b.monthly_target), decodeURIComponent(id).toLowerCase()).run();
         return json({ ok: true });
       }
       if (method === 'PUT' && id) {
         const b = await body(request);
-        await env.DB.prepare('UPDATE users SET name = ?, role = ?, active = ? WHERE email = ?')
-          .bind(str(b.name), b.role === 'admin' ? 'admin' : 'staff', b.active ? 1 : 0, decodeURIComponent(id).toLowerCase()).run();
+        await env.DB.prepare('UPDATE users SET name = ?, role = ?, active = ?, monthly_target = COALESCE(?, monthly_target) WHERE email = ?')
+          .bind(str(b.name), b.role === 'admin' ? 'admin' : 'staff', b.active ? 1 : 0, b.monthly_target === undefined ? null : num(b.monthly_target), decodeURIComponent(id).toLowerCase()).run();
         return json({ ok: true });
       }
     }
@@ -226,14 +247,14 @@ export async function onRequest(context) {
       if (method === 'POST') {
         const b = await body(request);
         if (!str(b.name).trim()) return bad('الاسم مطلوب');
-        const r = await env.DB.prepare('INSERT INTO customers (name, phone, phone2, address, notes, created_by) VALUES (?,?,?,?,?,?)')
-          .bind(str(b.name).trim(), str(b.phone), str(b.phone2), str(b.address), str(b.notes), user.email).run();
+        const r = await env.DB.prepare('INSERT INTO customers (name, phone, phone2, address, notes, make, model, year, source_staff, created_by) VALUES (?,?,?,?,?,?,?,?,?,?)')
+          .bind(str(b.name).trim(), str(b.phone), str(b.phone2), str(b.address), str(b.notes), str(b.make), str(b.model), str(b.year), str(b.source_staff) || user.email, user.email).run();
         return json({ id: r.meta.last_row_id });
       }
       if (method === 'PUT' && id) {
         const b = await body(request);
-        await env.DB.prepare('UPDATE customers SET name=?, phone=?, phone2=?, address=?, notes=? WHERE id=?')
-          .bind(str(b.name).trim(), str(b.phone), str(b.phone2), str(b.address), str(b.notes), id).run();
+        await env.DB.prepare('UPDATE customers SET name=?, phone=?, phone2=?, address=?, notes=?, make=?, model=?, year=?, source_staff=?, commission=?, commission_paid=? WHERE id=?')
+          .bind(str(b.name).trim(), str(b.phone), str(b.phone2), str(b.address), str(b.notes), str(b.make), str(b.model), str(b.year), str(b.source_staff), num(b.commission), b.commission_paid ? 1 : 0, id).run();
         return json({ ok: true });
       }
       if (method === 'DELETE' && id) {
@@ -392,6 +413,128 @@ export async function onRequest(context) {
         await env.DB.prepare('DELETE FROM followups WHERE id = ?').bind(id).run();
         return json({ ok: true });
       }
+    }
+
+
+    // ---- branches ----
+    if (resource === 'branches') {
+      if (method === 'GET') {
+        const { results } = await env.DB.prepare('SELECT * FROM branches ORDER BY sort, id').all();
+        return json(results);
+      }
+      if (method === 'POST') {
+        if (user.role !== 'admin') return bad('admin only', 403);
+        const b = await body(request);
+        const r = await env.DB.prepare('INSERT INTO branches (name_ar, name_en, address_ar, map_url, phone, sort) VALUES (?,?,?,?,?,?)')
+          .bind(str(b.name_ar), str(b.name_en), str(b.address_ar), str(b.map_url), str(b.phone), num(b.sort)).run();
+        return json({ id: r.meta.last_row_id });
+      }
+      if (method === 'PUT' && id) {
+        if (user.role !== 'admin') return bad('admin only', 403);
+        const b = await body(request);
+        await env.DB.prepare('UPDATE branches SET name_ar=?, name_en=?, address_ar=?, map_url=?, phone=?, sort=? WHERE id=?')
+          .bind(str(b.name_ar), str(b.name_en), str(b.address_ar), str(b.map_url), str(b.phone), num(b.sort), id).run();
+        return json({ ok: true });
+      }
+    }
+
+    // ---- appointments ----
+    if (resource === 'appointments') {
+      if (method === 'GET' && !id) {
+        const { results } = await env.DB.prepare(`
+          SELECT a.*, c.name AS customer_name, c.phone AS customer_phone, c.make, c.model, c.year,
+                 b.name_ar AS branch_name
+          FROM appointments a
+          JOIN customers c ON c.id = a.customer_id
+          JOIN branches b ON b.id = a.branch_id
+          WHERE (? = '' OR a.date = ?)
+            AND (? = '' OR a.branch_id = ?)
+            AND (? = '' OR a.status = ?)
+          ORDER BY a.date, a.time LIMIT 400`)
+          .bind(q.date || '', q.date || '', q.branch || '', q.branch || '', q.status || '', q.status || '').all();
+        return json(results);
+      }
+      if (method === 'POST') {
+        const b = await body(request);
+        if (!b.customer_id || !b.branch_id || !str(b.date) || !str(b.time)) return bad('العميل والفرع والتاريخ والوقت مطلوبين');
+        const clash = await env.DB.prepare("SELECT id FROM appointments WHERE branch_id = ? AND date = ? AND time = ? AND status <> 'cancelled'")
+          .bind(b.branch_id, str(b.date), str(b.time)).first();
+        if (clash) return bad('الميعاد ده محجوز في الفرع', 409);
+        const r = await env.DB.prepare('INSERT INTO appointments (customer_id, branch_id, date, time, services, status, notes, created_by) VALUES (?,?,?,?,?,?,?,?)')
+          .bind(b.customer_id, b.branch_id, str(b.date), str(b.time), JSON.stringify(Array.isArray(b.services) ? b.services : []), str(b.status) || 'booked', str(b.notes), user.email).run();
+        return json({ id: r.meta.last_row_id });
+      }
+      if (method === 'PUT' && id) {
+        const b = await body(request);
+        if (str(b.date) && str(b.time) && b.branch_id) {
+          const clash = await env.DB.prepare("SELECT id FROM appointments WHERE branch_id = ? AND date = ? AND time = ? AND status <> 'cancelled' AND id <> ?")
+            .bind(b.branch_id, str(b.date), str(b.time), id).first();
+          if (clash) return bad('الميعاد ده محجوز في الفرع', 409);
+        }
+        await env.DB.prepare('UPDATE appointments SET branch_id=?, date=?, time=?, services=?, status=?, notes=? WHERE id=?')
+          .bind(b.branch_id, str(b.date), str(b.time), JSON.stringify(Array.isArray(b.services) ? b.services : []), str(b.status), str(b.notes), id).run();
+        return json({ ok: true });
+      }
+      if (method === 'DELETE' && id) {
+        await env.DB.prepare('DELETE FROM appointments WHERE id = ?').bind(id).run();
+        return json({ ok: true });
+      }
+    }
+
+    // ---- commissions ----
+    if (resource === 'commissions' && method === 'GET') {
+      const month = q.month || new Date().toISOString().slice(0, 7);
+      const isAdmin = user.role === 'admin';
+      const rows = await env.DB.prepare(`
+        SELECT COALESCE(c.source_staff, c.created_by) AS staff,
+               COUNT(*) AS customers,
+               COALESCE(SUM(c.commission),0) AS commission,
+               COALESCE(SUM(CASE WHEN c.commission_paid = 1 THEN c.commission ELSE 0 END),0) AS paid
+        FROM customers c
+        WHERE substr(c.created_at,1,7) = ?
+          AND (? = 1 OR COALESCE(c.source_staff, c.created_by) = ?)
+        GROUP BY staff ORDER BY customers DESC`)
+        .bind(month, isAdmin ? 1 : 0, user.email).all();
+      const staff = await env.DB.prepare('SELECT email, name, role, monthly_target FROM users WHERE active = 1').all();
+      return json({ month, rows: rows.results, staff: staff.results });
+    }
+
+    // ---- reports (CSV) ----
+    if (resource === 'reports' && id === 'appointments.csv' && method === 'GET') {
+      const { results } = await env.DB.prepare(`
+        SELECT a.date, a.time, b.name_ar AS branch, c.name AS customer, c.phone, c.make, c.model, c.year, a.services, a.status
+        FROM appointments a JOIN customers c ON c.id = a.customer_id JOIN branches b ON b.id = a.branch_id
+        WHERE (? = '' OR a.date >= ?) AND (? = '' OR a.date <= ?) ORDER BY a.date, a.time`)
+        .bind(q.from || '', q.from || '', q.to || '', q.to || '').all();
+      const lines = ['التاريخ,الوقت,الفرع,العميل,الموبايل,الماركة,الموديل,السنة,الخدمات,الحالة'];
+      for (const r of results) {
+        const svc = (() => { try { return JSON.parse(r.services || '[]').join(' | '); } catch { return ''; } })();
+        lines.push([r.date, r.time, r.branch, r.customer, r.phone, r.make, r.model, r.year, svc, r.status].map(csvCell).join(','));
+      }
+      return csvResponse(lines.join('\n'), 'appointments.csv');
+    }
+
+    if (resource === 'reports' && id === 'customers.csv' && method === 'GET') {
+      const { results } = await env.DB.prepare(`
+        SELECT c.id, c.name, c.phone, c.make, c.model, c.year, COALESCE(c.source_staff, c.created_by) AS staff, c.created_at
+        FROM customers c WHERE (? = '' OR c.created_at >= ?) ORDER BY c.id`)
+        .bind(q.from || '', q.from || '').all();
+      const lines = ['#,العميل,الموبايل,الماركة,الموديل,السنة,الموظف,تاريخ التسجيل'];
+      for (const r of results) lines.push([r.id, r.name, r.phone, r.make, r.model, r.year, r.staff, r.created_at].map(csvCell).join(','));
+      return csvResponse(lines.join('\n'), 'customers.csv');
+    }
+
+    if (resource === 'reports' && id === 'commissions.csv' && method === 'GET') {
+      const month = q.month || new Date().toISOString().slice(0, 7);
+      const { results } = await env.DB.prepare(`
+        SELECT COALESCE(source_staff, created_by) AS staff, COUNT(*) AS customers,
+               COALESCE(SUM(commission),0) AS total,
+               COALESCE(SUM(CASE WHEN commission_paid = 1 THEN commission ELSE 0 END),0) AS paid
+        FROM customers WHERE substr(created_at,1,7) = ? GROUP BY staff`)
+        .bind(month).all();
+      const lines = ['الشهر,الموظف,عدد العملاء,إجمالي العمولة,المدفوع'];
+      for (const r of results) lines.push([month, r.staff, r.customers, r.total, r.paid].map(csvCell).join(','));
+      return csvResponse(lines.join('\n'), 'commissions-' + month + '.csv');
     }
 
     return bad('not found', 404);
