@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CarPro CRM</title>
+<meta name="theme-color" content="#111827">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#111827; --dim:#6b7280; --line:#e5e7eb;
+    --accent:#0f766e; --accent-2:#0d9488; --bad:#b91c1c; --good:#15803d;
+    --radius:16px; --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  button,input,select,textarea{font-family:inherit;font-size:15px}
+  .app{max-width:1080px;margin:0 auto;padding:0 14px 96px}
+  header.top{position:sticky;top:0;z-index:20;background:rgba(246,247,249,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin:0 -14px;padding:12px 14px 10px}
+  .brandrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .brand{font-weight:800;font-size:20px;letter-spacing:-.2px}
+  .brand span{color:var(--accent)}
+  .who{font-size:12px;color:var(--dim);max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  nav.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{border:0;background:transparent;color:var(--dim);padding:8px 12px;border-radius:999px;white-space:nowrap;font-weight:600;cursor:pointer}
+  nav.tabs button.on{background:var(--ink);color:#fff}
+  .view{display:none;margin-top:16px}
+  .view.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .grow{flex:1;min-width:0}
+  .btn{border:0;border-radius:12px;padding:11px 16px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.small{padding:7px 11px;font-size:13px;border-radius:10px}
+  .btn.danger{background:#fff;color:var(--bad);border:1px solid #fecaca}
+  input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+  textarea{min-height:76px;resize:vertical}
+  label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px}
+  .field{margin-bottom:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+  .stat b{display:block;font-size:22px;margin-top:4px}
+  .stat small{color:var(--dim);font-size:12px}
+  .item{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+  .item h3{margin:0 0 4px;font-size:16px}
+  .meta{color:var(--dim);font-size:13px;line-height:1.7}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#f1f5f9;color:#334155}
+  .pill.new{background:#e0f2fe;color:#075985}
+  .pill.quoted{background:#fef3c7;color:#92400e}
+  .pill.approved{background:#ede9fe;color:#5b21b6}
+  .pill.in_progress{background:#dbeafe;color:#1e40af}
+  .pill.done{background:#dcfce7;color:#166534}
+  .pill.delivered{background:#dcfce7;color:#14532d}
+  .pill.cancelled{background:#fee2e2;color:#991b1b}
+  .pill.draft{background:#f1f5f9;color:#334155}
+  .pill.sent{background:#e0f2fe;color:#075985}
+  .pill.accepted{background:#dcfce7;color:#166534}
+  .pill.rejected{background:#fee2e2;color:#991b1b}
+  .money{font-weight:800}
+  .muted{color:var(--dim)}
+  .empty{text-align:center;color:var(--dim);padding:28px 10px}
+  .sheet{position:fixed;inset:0;background:rgba(17,24,39,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .sheet.on{display:flex}
+  .sheet .inner{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px;max-height:92vh;overflow:auto}
+  .sheet h2{margin:0 0 12px;font-size:18px}
+  .sheet .actions{display:flex;gap:8px;margin-top:12px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;z-index:80;pointer-events:none}
+  .toast.on{opacity:1}
+  .filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+  .filters button{border:1px solid var(--line);background:#fff;color:var(--dim);padding:7px 12px;border-radius:999px;white-space:nowrap;font-size:13px;font-weight:600;cursor:pointer}
+  .filters button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  @media(min-width:720px){ .stats{grid-template-columns:repeat(4,1fr)} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brandrow">
+      <div class="brand">CarPro <span>CRM</span></div>
+      <div class="who" id="who">…</div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-view="dash" class="on">الرئيسية</button>
+      <button data-view="jobs">الشغل</button>
+      <button data-view="customers">العملاء</button>
+      <button data-view="quotes">عروض الأسعار</button>
+      <button data-view="payments">المدفوعات</button>
+      <button data-view="followups">المتابعات</button>
+    </nav>
+  </header>
+
+  <section class="view on" id="view-dash">
+    <div class="stats" id="stats"></div>
+    <div class="card" style="margin-top:12px">
+      <div class="row" style="justify-content:space-between">
+        <b>متابعات مستحقة</b>
+        <button class="btn small ghost" onclick="go('followups')">الكل</button>
+      </div>
+      <div id="dash-followups" class="muted" style="margin-top:8px">…</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <b>آخر الشغل</b>
+        <button class="btn small ghost" onclick="go('jobs')">الكل</button>
+      </div>
+      <div id="dash-jobs" class="muted" style="margin-top:8px">…</div>
+    </div>
+  </section>
+
+  <section class="view" id="view-jobs">
+    <div class="row" style="margin-bottom:10px">
+      <div class="grow"><input id="job-q" placeholder="دور باسم العميل أو نوع الفيلم" oninput="loadJobs()"></div>
+      <button class="btn" onclick="openJob()">+ شغل جديد</button>
+    </div>
+    <div class="filters" id="job-filters"></div>
+    <div id="jobs-list"></div>
+  </section>
+
+  <section class="view" id="view-customers">
+    <div class="row" style="margin-bottom:10px">
+      <div class="grow"><input id="cust-q" placeholder="دور بالاسم أو التليفون" oninput="loadCustomers()"></div>
+      <button class="btn" onclick="openCustomer()">+ عميل جديد</button>
+    </div>
+    <div id="customers-list"></div>
+  </section>
+
+  <section class="view" id="view-quotes">
+    <div class="row" style="margin-bottom:10px">
+      <div class="grow"><b>عروض الأسعار</b></div>
+      <button class="btn" onclick="openQuote()">+ عرض جديد</button>
+    </div>
+    <div id="quotes-list"></div>
+  </section>
+
+  <section class="view" id="view-payments">
+    <div class="row" style="margin-bottom:10px">
+      <div class="grow"><b>المدفوعات</b></div>
+      <button class="btn" onclick="openPayment()">+ دفعة</button>
+    </div>
+    <div id="payments-list"></div>
+  </section>
+
+  <section class="view" id="view-followups">
+    <div class="row" style="margin-bottom:10px">
+      <div class="grow"><b>المتابعات</b></div>
+      <button class="btn" onclick="openFollowup()">+ متابعة</button>
+    </div>
+    <div id="followups-list"></div>
+  </section>
+</div>
+
+<div class="sheet" id="sheet"><div class="inner" id="sheet-inner"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const STATUS = { new:'جديد', quoted:'عرض سعر', approved:'موافق عليه', in_progress:'شغال', done:'خلص', delivered:'اتسلم', cancelled:'ملغي' };
+const FILM = ['PPF كامل','PPF أمامي','نانو سيراميك','تظليل','فيلم عازل','أخرى'];
+const QSTATUS = { draft:'مسودة', sent:'اتبعت', accepted:'مقبول', rejected:'مرفوض' };
+const state = { user:null, jobStatus:'', customers:[] };
+
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = (s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = (n)=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2})+' ج.م';
+const today = ()=> new Date().toISOString().slice(0,10);
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),1800); }
+
+async function api(path, opts={}){
+  const res = await fetch('/api/'+path, { headers:{'content-type':'application/json'}, ...opts });
+  if(!res.ok){ let m='خطأ'; try{ m=(await res.json()).error||m }catch(e){} throw new Error(m); }
+  return res.status===204?null:res.json();
+}
+
+function go(view){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  $('#view-'+view).classList.add('on');
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.view===view));
+  if(view==='dash') loadDash();
+  if(view==='jobs') loadJobs();
+  if(view==='customers') loadCustomers();
+  if(view==='quotes') loadQuotes();
+  if(view==='payments') loadPayments();
+  if(view==='followups') loadFollowups();
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.view));
+
+function sheet(html){ $('#sheet-inner').innerHTML = html; $('#sheet').classList.add('on'); }
+function closeSheet(){ $('#sheet').classList.remove('on'); $('#sheet-inner').innerHTML=''; }
+$('#sheet').onclick = (e)=>{ if(e.target.id==='sheet') closeSheet(); };
+
+async function loadDash(){
+  const s = await api('stats');
+  $('#stats').innerHTML = [
+    ['عملاء', s.customers],
+    ['شغل مفتوح', s.jobs_open],
+    ['اتسلم', s.jobs_delivered],
+    ['متابعات مستحقة', s.followups_due],
+    ['إجمالي الشغل', money(s.revenue)],
+    ['محصّل', money(s.collected)],
+    ['متبقي', money(s.outstanding)],
+    ['إجمالي الأوردرات', s.jobs_total],
+  ].map(function(p){ return '<div class="stat"><small>'+p[0]+'</small><b>'+p[1]+'</b></div>'; }).join('');
+
+  const fus = await api('followups?scope=open');
+  const due = fus.filter(f=>f.due_at<=today());
+  $('#dash-followups').innerHTML = due.length
+    ? due.slice(0,5).map(f=>'<div class="item"><h3>'+esc(f.customer_name||'—')+'</h3><div class="meta">'+esc(f.note||'')+' · '+esc(f.due_at)+'</div></div>').join('')
+    : '<div class="muted">مفيش متابعات مستحقة النهاردة.</div>';
+
+  const jobs = await api('jobs');
+  $('#dash-jobs').innerHTML = jobs.slice(0,5).map(j=>'<div class="item"><div class="row" style="justify-content:space-between"><h3>'+esc(j.customer_name)+'</h3><span class="pill '+j.status+'">'+(STATUS[j.status]||j.status)+'</span></div><div class="meta">'+esc(j.title||j.film_type||'')+' · '+money(j.price)+' · مدفوع '+money(j.paid)+'</div></div>').join('') || '<div class="muted">لسه مفيش شغل.</div>';
+}
+
+async function loadCustomers(){
+  const q = ($('#cust-q')||{}).value || '';
+  const rows = await api('customers?q='+encodeURIComponent(q));
+  state.customers = rows;
+  $('#customers-list').innerHTML = rows.length ? rows.map(c=>
+    '<div class="item">'+
+      '<div class="row" style="justify-content:space-between"><h3>'+esc(c.name)+'</h3><span class="money">'+money(c.total-c.paid)+' متبقي</span></div>'+
+      '<div class="meta">'+esc(c.phone)+(c.phone2?' · '+esc(c.phone2):'')+' · '+c.vehicles+' عربية · '+c.jobs+' أوردر</div>'+
+      '<div class="row" style="margin-top:8px">'+
+        '<button class="btn small ghost" onclick="viewCustomer('+c.id+')">التفاصيل</button>'+
+        '<button class="btn small ghost" onclick="openJob(null,'+c.id+')">+ شغل</button>'+
+        '<button class="btn small ghost" onclick="openCustomer('+c.id+')">تعديل</button>'+
+      '</div>'+
+    '</div>').join('') : '<div class="empty">مفيش عملاء لسه. اضغط «عميل جديد».</div>';
+}
+
+function openCustomer(id){
+  const c = id ? (state.customers.find(x=>x.id==id) || {}) : {};
+  sheet('<h2>'+(id?'تعديل عميل':'عميل جديد')+'</h2>'+
+    '<div class="field"><label>الاسم</label><input id="f-name" value="'+esc(c.name||'')+'"></div>'+
+    '<div class="grid2"><div class="field"><label>تليفون</label><input id="f-phone" inputmode="tel" value="'+esc(c.phone||'')+'"></div>'+
+    '<div class="field"><label>تليفون 2</label><input id="f-phone2" inputmode="tel" value="'+esc(c.phone2||'')+'"></div></div>'+
+    '<div class="field"><label>العنوان</label><input id="f-address" value="'+esc(c.address||'')+'"></div>'+
+    '<div class="field"><label>ملاحظات</label><textarea id="f-notes">'+esc(c.notes||'')+'</textarea></div>'+
+    '<div class="actions"><button class="btn grow" onclick="saveCustomer('+(id||'null')+')">حفظ</button>'+
+    '<button class="btn ghost" onclick="closeSheet()">إلغاء</button>'+
+    (id?'<button class="btn danger" onclick="delCustomer('+id+')">حذف</button>':'')+'</div>');
+}
+
+async function saveCustomer(id){
+  const payload = { name:$('#f-name').value, phone:$('#f-phone').value, phone2:$('#f-phone2').value, address:$('#f-address').value, notes:$('#f-notes').value };
+  if(!payload.name.trim()) return toast('اكتب اسم العميل');
+  await api('customers'+(id?('/'+id):''), { method:id?'PUT':'POST', body:JSON.stringify(payload) });
+  closeSheet(); toast('تم الحفظ'); loadCustomers();
+}
+async function delCustomer(id){
+  if(!confirm('حذف العميل وكل شغله؟')) return;
+  await api('customers/'+id, { method:'DELETE' }); closeSheet(); toast('اتحذف'); loadCustomers();
+}
+async function viewCustomer(id){
+  const d = await api('customers/'+id), c = d.customer;
+  const veh = d.vehicles.map(v=>'<div class="meta">• '+esc([v.make,v.model,v.year].filter(Boolean).join(' '))+(v.plate?' · '+esc(v.plate):'')+'</div>').join('') || '<div class="meta muted">مفيش عربيات مسجلة.</div>';
+  const jobs = d.jobs.map(j=>'<div class="meta">• '+esc(j.title||j.film_type||'شغل')+' — '+(STATUS[j.status]||j.status)+' — '+money(j.price)+' (مدفوع '+money(j.paid)+')</div>').join('') || '<div class="meta muted">مفيش شغل.</div>';
+  sheet('<h2>'+esc(c.name)+'</h2><div class="meta">'+esc(c.phone)+(c.phone2?' · '+esc(c.phone2):'')+'</div>'+
+    (c.address?'<div class="meta">'+esc(c.address)+'</div>':'')+
+    '<div style="margin-top:12px"><b>العربيات</b>'+veh+'</div>'+
+    '<div style="margin-top:12px"><b>الشغل</b>'+jobs+'</div>'+
+    '<div class="actions"><button class="btn grow" onclick="openJob(null,'+c.id+')">+ شغل جديد</button><button class="btn ghost" onclick="closeSheet()">إغلاق</button></div>');
+}
+
+function jobFilters(){
+  const opts = [['','الكل']].concat(Object.entries(STATUS));
+  $('#job-filters').innerHTML = opts.map(p=>'<button class="'+(state.jobStatus===p[0]?'on':'')+'" onclick="setJobStatus(\''+p[0]+'\')">'+p[1]+'</button>').join('');
+}
+function setJobStatus(s){ state.jobStatus=s; loadJobs(); }
+
+async function loadJobs(){
+  jobFilters();
+  const q = ($('#job-q')||{}).value || '';
+  const rows = await api('jobs?status='+encodeURIComponent(state.jobStatus)+'&q='+encodeURIComponent(q));
+  $('#jobs-list').innerHTML = rows.length ? rows.map(j=>
+    '<div class="item">'+
+      '<div class="row" style="justify-content:space-between"><h3>'+esc(j.customer_name)+'</h3><span class="pill '+j.status+'">'+(STATUS[j.status]||j.status)+'</span></div>'+
+      '<div class="meta">'+esc(j.title||j.film_type||'')+(j.v_make?' · '+esc([j.v_make,j.v_model].filter(Boolean).join(' ')):'')+(j.v_plate?' · '+esc(j.v_plate):'')+'</div>'+
+      '<div class="meta"><span class="money">'+money(j.price)+'</span> · مدفوع '+money(j.paid)+' · متبقي '+money(j.price-j.paid)+(j.due_date?' · تسليم '+esc(j.due_date):'')+'</div>'+
+      '<div class="row" style="margin-top:8px">'+
+        '<button class="btn small ghost" onclick="openJob('+j.id+')">تعديل</button>'+
+        '<button class="btn small ghost" onclick="openPayment(null,'+j.id+','+(j.price-j.paid)+')">+ دفعة</button>'+
+        '<button class="btn small ghost" onclick="openFollowup('+j.customer_id+','+j.id+')">+ متابعة</button>'+
+      '</div>'+
+    '</div>').join('') : '<div class="empty">مفيش شغل في الفلتر ده.</div>';
+}
+
+async function customerOptions(selected){
+  const list = state.customers.length ? state.customers : await api('customers');
+  state.customers = list;
+  return list.map(c=>'<option value="'+c.id+'" '+(c.id==selected?'selected':'')+'>'+esc(c.name)+' — '+esc(c.phone)+'</option>').join('') || '<option value="">مفيش عملاء — ضيف عميل الأول</option>';
+}
+
+async function openJob(id, presetCustomer){
+  let j = null;
+  if(id){ const rows = await api('jobs'); j = rows.find(x=>x.id==id) || null; }
+  const custs = await customerOptions(j?j.customer_id:presetCustomer);
+  sheet('<h2>'+(id?'تعديل شغل':'شغل جديد')+'</h2>'+
+    '<div class="field"><label>العميل</label><select id="j-cust">'+custs+'</select></div>'+
+    '<div class="grid2">'+
+      '<div class="field"><label>نوع الفيلم</label><select id="j-film">'+FILM.map(f=>'<option '+(j&&j.film_type===f?'selected':'')+'>'+f+'</option>').join('')+'</select></div>'+
+      '<div class="field"><label>الحالة</label><select id="j-status">'+Object.entries(STATUS).map(p=>'<option value="'+p[0]+'" '+(j&&j.status===p[0]?'selected':'')+'>'+p[1]+'</option>').join('')+'</select></div>'+
+    '</div>'+
+    '<div class="field"><label>الوصف</label><input id="j-title" value="'+esc(j?j.title:'')+'" placeholder="مثال: PPF أمامي + تظليل"></div>'+
+    '<div class="grid2">'+
+      '<div class="field"><label>السعر</label><input id="j-price" inputmode="decimal" value="'+(j?j.price:'')+'"></div>'+
+      '<div class="field"><label>تاريخ التسليم</label><input id="j-due" type="date" value="'+esc(j?j.due_date:'')+'"></div>'+
+    '</div>'+
+    '<div class="field"><label>ملاحظات</label><textarea id="j-notes">'+esc(j?j.notes:'')+'</textarea></div>'+
+    '<div class="actions"><button class="btn grow" onclick="saveJob('+(id||'null')+')">حفظ</button>'+
+    '<button class="btn ghost" onclick="closeSheet()">إلغاء</button>'+
+    (id?'<button class="btn danger" onclick="delJob('+id+')">حذف</button>':'')+'</div>');
+}
+
+async function saveJob(id){
+  const cust = $('#j-cust').value;
+  if(!cust) return toast('ضيف عميل الأول');
+  const payload = { customer_id:Number(cust), film_type:$('#j-film').value, status:$('#j-status').value,
+    title:$('#j-title').value, price:$('#j-price').value, due_date:$('#j-due').value, notes:$('#j-notes').value };
+  await api('jobs'+(id?('/'+id):''), { method:id?'PUT':'POST', body:JSON.stringify(payload) });
+  closeSheet(); toast('تم الحفظ'); loadJobs();
+}
+async function delJob(id){ if(!confirm('حذف الشغل ده؟')) return; await api('jobs/'+id,{method:'DELETE'}); closeSheet(); toast('اتحذف'); loadJobs(); }
+
+async function loadQuotes(){
+  const rows = await api('quotes');
+  $('#quotes-list').innerHTML = rows.length ? rows.map(q=>
+    '<div class="item">'+
+      '<div class="row" style="justify-content:space-between"><h3>'+esc(q.customer_name)+'</h3><span class="pill '+q.status+'">'+(QSTATUS[q.status]||q.status)+'</span></div>'+
+      '<div class="meta">'+esc(q.title||'عرض')+' · <span class="money">'+money(q.total)+'</span></div>'+
+      '<div class="row" style="margin-top:8px"><button class="btn small ghost" onclick="openQuote('+q.id+')">تعديل</button>'+
+      '<button class="btn small danger" onclick="delQuote('+q.id+')">حذف</button></div>'+
+    '</div>').join('') : '<div class="empty">مفيش عروض أسعار.</div>';
+}
+
+async function openQuote(id){
+  let q = null;
+  if(id){ const rows = await api('quotes'); q = rows.find(x=>x.id==id) || null; }
+  const items = q ? JSON.parse(q.items||'[]') : [{desc:'',qty:1,price:0}];
+  const custs = await customerOptions(q?q.customer_id:null);
+  sheet('<h2>'+(id?'تعديل عرض':'عرض سعر جديد')+'</h2>'+
+    '<div class="field"><label>العميل</label><select id="q-cust">'+custs+'</select></div>'+
+    '<div class="field"><label>العنوان</label><input id="q-title" value="'+esc(q?q.title:'')+'" placeholder="مثال: PPF كامل - كورولا 2023"></div>'+
+    '<div class="field"><label>البنود</label><div id="q-items"></div><button class="btn small ghost" onclick="addQuoteItem()">+ بند</button></div>'+
+    '<div class="field"><label>الحالة</label><select id="q-status">'+Object.entries(QSTATUS).map(p=>'<option value="'+p[0]+'" '+(q&&q.status===p[0]?'selected':'')+'>'+p[1]+'</option>').join('')+'</select></div>'+
+    '<div class="actions"><button class="btn grow" onclick="saveQuote('+(id||'null')+')">حفظ</button><button class="btn ghost" onclick="closeSheet()">إلغاء</button></div>');
+  window.__items = items;
+  renderQuoteItems();
+}
+function renderQuoteItems(){
+  const box = $('#q-items'); if(!box) return;
+  box.innerHTML = window.__items.map((it,i)=>
+    '<div style="margin-bottom:6px"><input placeholder="البند" value="'+esc(it.desc)+'" oninput="window.__items['+i+'].desc=this.value">'+
+    '<div class="grid2" style="margin-top:6px">'+
+      '<input placeholder="كمية" inputmode="decimal" value="'+esc(it.qty)+'" oninput="window.__items['+i+'].qty=this.value">'+
+      '<input placeholder="سعر" inputmode="decimal" value="'+esc(it.price)+'" oninput="window.__items['+i+'].price=this.value">'+
+    '</div></div>').join('');
+}
+function addQuoteItem(){ window.__items.push({desc:'',qty:1,price:0}); renderQuoteItems(); }
+async function saveQuote(id){
+  const cust = $('#q-cust').value;
+  if(!cust) return toast('ضيف عميل الأول');
+  const payload = { customer_id:Number(cust), title:$('#q-title').value, items:window.__items, status:$('#q-status').value };
+  await api('quotes'+(id?('/'+id):''), { method:id?'PUT':'POST', body:JSON.stringify(payload) });
+  closeSheet(); toast('تم الحفظ'); loadQuotes();
+}
+async function delQuote(id){ if(!confirm('حذف العرض؟')) return; await api('quotes/'+id,{method:'DELETE'}); toast('اتحذف'); loadQuotes(); }
+
+async function loadPayments(){
+  const rows = await api('payments');
+  $('#payments-list').innerHTML = rows.length ? rows.map(p=>
+    '<div class="item"><div class="row" style="justify-content:space-between"><h3>'+esc(p.customer_name)+'</h3><span class="money">'+money(p.amount)+'</span></div>'+
+    '<div class="meta">'+esc(p.job_title||'')+' · '+esc(p.method)+' · '+esc(p.paid_at)+'</div>'+
+    '<div class="row" style="margin-top:8px"><button class="btn small danger" onclick="delPayment('+p.id+')">حذف</button></div></div>').join('')
+    : '<div class="empty">مفيش مدفوعات مسجلة.</div>';
+}
+async function openPayment(id, jobId, remaining){
+  const jobs = await api('jobs');
+  const opts = jobs.map(j=>'<option value="'+j.id+'" '+(j.id==jobId?'selected':'')+'>'+esc(j.customer_name)+' — '+esc(j.title||j.film_type||'')+' (متبقي '+money(j.price-j.paid)+')</option>').join('');
+  sheet('<h2>تسجيل دفعة</h2>'+
+    '<div class="field"><label>الأوردر</label><select id="p-job">'+opts+'</select></div>'+
+    '<div class="grid2"><div class="field"><label>المبلغ</label><input id="p-amount" inputmode="decimal" value="'+(remaining||'')+'"></div>'+
+    '<div class="field"><label>الطريقة</label><select id="p-method"><option>cash</option><option>instapay</option><option>wallet</option><option>card</option><option>transfer</option></select></div></div>'+
+    '<div class="field"><label>التاريخ</label><input id="p-date" type="date" value="'+today()+'"></div>'+
+    '<div class="field"><label>ملاحظة</label><input id="p-note"></div>'+
+    '<div class="actions"><button class="btn grow" onclick="savePayment()">حفظ</button><button class="btn ghost" onclick="closeSheet()">إلغاء</button></div>');
+}
+async function savePayment(){
+  const payload = { job_id:Number($('#p-job').value), amount:$('#p-amount').value, method:$('#p-method').value, paid_at:$('#p-date').value, note:$('#p-note').value };
+  if(!payload.job_id) return toast('مفيش أوردر');
+  if(!Number(payload.amount)) return toast('اكتب المبلغ');
+  await api('payments',{method:'POST',body:JSON.stringify(payload)}); closeSheet(); toast('تم تسجيل الدفعة'); loadPayments();
+}
+async function delPayment(id){ if(!confirm('حذف الدفعة؟')) return; await api('payments/'+id,{method:'DELETE'}); toast('اتحذفت'); loadPayments(); }
+
+async function loadFollowups(){
+  const rows = await api('followups?scope=all');
+  $('#followups-list').innerHTML = rows.length ? rows.map(f=>
+    '<div class="item" style="'+(f.done?'opacity:.55':'')+'">'+
+      '<div class="row" style="justify-content:space-between"><h3>'+esc(f.customer_name||'—')+'</h3>'+
+      '<span class="pill '+(f.done?'done':(f.due_at<=today()?'cancelled':'new'))+'">'+(f.done?'خلصت':(f.due_at<=today()?'مستحقة':'قادمة'))+'</span></div>'+
+      '<div class="meta">'+esc(f.note||'')+' · '+esc(f.due_at)+(f.job_title?' · '+esc(f.job_title):'')+'</div>'+
+      '<div class="row" style="margin-top:8px">'+
+        '<button class="btn small ghost" onclick="toggleFollowup('+f.id+','+(f.done?0:1)+','+JSON.stringify(f.note||'')+','+JSON.stringify(f.due_at)+')">'+(f.done?'إرجاع':'تم')+'</button>'+
+        '<button class="btn small danger" onclick="delFollowup('+f.id+')">حذف</button>'+
+      '</div></div>').join('') : '<div class="empty">مفيش متابعات.</div>';
+}
+async function openFollowup(customerId, jobId){
+  const custs = await customerOptions(customerId);
+  sheet('<h2>متابعة جديدة</h2>'+
+    '<div class="field"><label>العميل</label><select id="fu-cust">'+custs+'</select></div>'+
+    '<div class="field"><label>التاريخ</label><input id="fu-due" type="date" value="'+today()+'"></div>'+
+    '<div class="field"><label>المطلوب</label><input id="fu-note" placeholder="مثال: أتصل أأكد ميعاد التركيب"></div>'+
+    '<div class="actions"><button class="btn grow" onclick="saveFollowup('+(jobId||'null')+')">حفظ</button><button class="btn ghost" onclick="closeSheet()">إلغاء</button></div>');
+}
+async function saveFollowup(jobId){
+  const payload = { customer_id:Number($('#fu-cust').value)||null, job_id:jobId||null, due_at:$('#fu-due').value, note:$('#fu-note').value };
+  if(!payload.due_at) return toast('اختار التاريخ');
+  await api('followups',{method:'POST',body:JSON.stringify(payload)}); closeSheet(); toast('تم'); loadFollowups();
+}
+async function toggleFollowup(id, done, note, due){
+  await api('followups/'+id,{method:'PUT',body:JSON.stringify({done:done, note:note, due_at:due})}); loadFollowups();
+}
+async function delFollowup(id){ if(!confirm('حذف المتابعة؟')) return; await api('followups/'+id,{method:'DELETE'}); loadFollowups(); }
+
+(async function boot(){
+  try{
+    const me = await api('me');
+    state.user = me.user;
+    $('#who').textContent = (me.user.name||'') + ' · ' + me.user.email;
+    await loadCustomers();
+    go('dash');
+  }catch(e){
+    document.querySelector('.app').innerHTML = '<div style="padding:40px;text-align:center"><h2>مش قادر أدخل</h2><p class="muted">'+esc(e.message)+'</p><p class="muted">الصفحة محتاجة تسجيل دخول من Cloudflare Access.</p></div>';
+  }
+})();
+</script>
+</body>
+</html>

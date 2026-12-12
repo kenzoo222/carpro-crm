@@ -1,0 +1,288 @@
+// CarPro CRM API — Cloudflare Pages Functions + D1
+// All routes require Cloudflare Access (the authenticated email header must be present).
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+const bad = (msg, status = 400) => json({ error: msg }, status);
+
+function emailOf(request) {
+  return (request.headers.get('Cf-Access-Authenticated-User-Email') || '').toLowerCase().trim();
+}
+
+async function ensureUser(env, email) {
+  if (!email) return null;
+  let row = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+  if (!row) {
+    const count = await env.DB.prepare('SELECT COUNT(*) AS c FROM users').first();
+    const role = count && count.c === 0 ? 'admin' : 'staff';
+    await env.DB.prepare('INSERT INTO users (email, name, role) VALUES (?, ?, ?)').bind(email, email.split('@')[0], role).run();
+    row = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+  }
+  return row;
+}
+
+async function body(request) {
+  try { return await request.json(); } catch { return {}; }
+}
+
+const num = (v) => (v === '' || v === null || v === undefined ? 0 : Number(v) || 0);
+const str = (v) => (v === null || v === undefined ? '' : String(v));
+
+export async function onRequest(context) {
+  const { request, env } = context;
+  const url = new URL(request.url);
+  const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
+  const method = request.method;
+  const email = emailOf(request);
+
+  if (!email) return json({ error: 'unauthorized', hint: 'This app must be behind Cloudflare Access.' }, 401);
+  const user = await ensureUser(env, email);
+  if (!user || !user.active) return json({ error: 'forbidden' }, 403);
+
+  try {
+    const [resource, id] = parts;
+    const q = Object.fromEntries(url.searchParams);
+
+    if (!resource) return json({ ok: true, user });
+
+    // ---- me / users ----
+    if (resource === 'me') return json({ user });
+
+    if (resource === 'users') {
+      if (method === 'GET') {
+        const { results } = await env.DB.prepare('SELECT email, name, role, active, created_at FROM users ORDER BY created_at').all();
+        return json(results);
+      }
+      if (user.role !== 'admin') return bad('admin only', 403);
+      if (method === 'PUT' && id) {
+        const b = await body(request);
+        await env.DB.prepare('UPDATE users SET name = ?, role = ?, active = ? WHERE email = ?')
+          .bind(str(b.name), b.role === 'admin' ? 'admin' : 'staff', b.active ? 1 : 0, decodeURIComponent(id)).run();
+        return json({ ok: true });
+      }
+    }
+
+    // ---- stats ----
+    if (resource === 'stats' && method === 'GET') {
+      const one = async (sql, ...b) => (await env.DB.prepare(sql).bind(...b).first()) || {};
+      const jobs = await one(`SELECT COUNT(*) AS total,
+        SUM(CASE WHEN status IN ('new','quoted','approved','in_progress') THEN 1 ELSE 0 END) AS open,
+        SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) AS delivered FROM jobs`);
+      const money = await one(`SELECT
+        (SELECT COALESCE(SUM(price),0) FROM jobs WHERE status NOT IN ('cancelled')) AS revenue,
+        (SELECT COALESCE(SUM(amount),0) FROM payments) AS collected`);
+      const due = await one(`SELECT COUNT(*) AS c FROM followups WHERE done = 0 AND due_at <= date('now','localtime')`);
+      const customers = await one('SELECT COUNT(*) AS c FROM customers');
+      return json({
+        jobs_total: jobs.total || 0,
+        jobs_open: jobs.open || 0,
+        jobs_delivered: jobs.delivered || 0,
+        customers: customers.c || 0,
+        revenue: money.revenue || 0,
+        collected: money.collected || 0,
+        outstanding: (money.revenue || 0) - (money.collected || 0),
+        followups_due: due.c || 0,
+      });
+    }
+
+    // ---- customers ----
+    if (resource === 'customers') {
+      if (method === 'GET' && !id) {
+        const term = `%${(q.q || '').trim()}%`;
+        const { results } = await env.DB.prepare(`
+          SELECT c.*,
+            (SELECT COUNT(*) FROM vehicles v WHERE v.customer_id = c.id) AS vehicles,
+            (SELECT COUNT(*) FROM jobs j WHERE j.customer_id = c.id) AS jobs,
+            (SELECT COALESCE(SUM(j.price),0) FROM jobs j WHERE j.customer_id = c.id AND j.status NOT IN ('cancelled')) AS total,
+            (SELECT COALESCE(SUM(p.amount),0) FROM payments p JOIN jobs j ON j.id = p.job_id WHERE j.customer_id = c.id) AS paid
+          FROM customers c
+          WHERE (? = '' OR c.name LIKE ? OR c.phone LIKE ? OR c.phone2 LIKE ?)
+          ORDER BY c.id DESC LIMIT 300`).bind((q.q || '').trim(), term, term, term).all();
+        return json(results);
+      }
+      if (method === 'GET' && id) {
+        const c = await env.DB.prepare('SELECT * FROM customers WHERE id = ?').bind(id).first();
+        if (!c) return bad('not found', 404);
+        const vehicles = (await env.DB.prepare('SELECT * FROM vehicles WHERE customer_id = ? ORDER BY id').bind(id).all()).results;
+        const jobs = (await env.DB.prepare(`
+          SELECT j.*, (SELECT COALESCE(SUM(amount),0) FROM payments p WHERE p.job_id = j.id) AS paid
+          FROM jobs j WHERE j.customer_id = ? ORDER BY j.id DESC`).bind(id).all()).results;
+        const quotes = (await env.DB.prepare('SELECT * FROM quotes WHERE customer_id = ? ORDER BY id DESC').bind(id).all()).results;
+        return json({ customer: c, vehicles, jobs, quotes });
+      }
+      if (method === 'POST') {
+        const b = await body(request);
+        if (!str(b.name).trim()) return bad('الاسم مطلوب');
+        const r = await env.DB.prepare('INSERT INTO customers (name, phone, phone2, address, notes, created_by) VALUES (?,?,?,?,?,?)')
+          .bind(str(b.name).trim(), str(b.phone), str(b.phone2), str(b.address), str(b.notes), email).run();
+        return json({ id: r.meta.last_row_id });
+      }
+      if (method === 'PUT' && id) {
+        const b = await body(request);
+        await env.DB.prepare('UPDATE customers SET name=?, phone=?, phone2=?, address=?, notes=? WHERE id=?')
+          .bind(str(b.name).trim(), str(b.phone), str(b.phone2), str(b.address), str(b.notes), id).run();
+        return json({ ok: true });
+      }
+      if (method === 'DELETE' && id) {
+        await env.DB.prepare('DELETE FROM payments WHERE job_id IN (SELECT id FROM jobs WHERE customer_id = ?)').bind(id).run();
+        await env.DB.prepare('DELETE FROM followups WHERE customer_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM quotes WHERE customer_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM jobs WHERE customer_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM vehicles WHERE customer_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM customers WHERE id = ?').bind(id).run();
+        return json({ ok: true });
+      }
+    }
+
+    // ---- vehicles ----
+    if (resource === 'vehicles') {
+      if (method === 'POST') {
+        const b = await body(request);
+        if (!b.customer_id) return bad('customer required');
+        const r = await env.DB.prepare('INSERT INTO vehicles (customer_id, make, model, year, plate, color, notes) VALUES (?,?,?,?,?,?,?)')
+          .bind(b.customer_id, str(b.make), str(b.model), str(b.year), str(b.plate), str(b.color), str(b.notes)).run();
+        return json({ id: r.meta.last_row_id });
+      }
+      if (method === 'PUT' && id) {
+        const b = await body(request);
+        await env.DB.prepare('UPDATE vehicles SET make=?, model=?, year=?, plate=?, color=?, notes=? WHERE id=?')
+          .bind(str(b.make), str(b.model), str(b.year), str(b.plate), str(b.color), str(b.notes), id).run();
+        return json({ ok: true });
+      }
+      if (method === 'DELETE' && id) {
+        await env.DB.prepare('UPDATE jobs SET vehicle_id = NULL WHERE vehicle_id = ?').bind(id).run();
+        await env.DB.prepare('UPDATE quotes SET vehicle_id = NULL WHERE vehicle_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM vehicles WHERE id = ?').bind(id).run();
+        return json({ ok: true });
+      }
+    }
+
+    // ---- jobs ----
+    if (resource === 'jobs') {
+      if (method === 'GET' && !id) {
+        const term = `%${(q.q || '').trim()}%`;
+        const { results } = await env.DB.prepare(`
+          SELECT j.*, c.name AS customer_name, c.phone AS customer_phone,
+                 v.make AS v_make, v.model AS v_model, v.plate AS v_plate,
+                 (SELECT COALESCE(SUM(amount),0) FROM payments p WHERE p.job_id = j.id) AS paid
+          FROM jobs j
+          JOIN customers c ON c.id = j.customer_id
+          LEFT JOIN vehicles v ON v.id = j.vehicle_id
+          WHERE (? = '' OR j.status = ?)
+            AND (? = '' OR c.name LIKE ? OR j.title LIKE ? OR v.plate LIKE ? OR j.film_type LIKE ?)
+          ORDER BY j.id DESC LIMIT 300`)
+          .bind(q.status || '', q.status || '', (q.q || '').trim(), term, term, term, term).all();
+        return json(results);
+      }
+      if (method === 'POST') {
+        const b = await body(request);
+        if (!b.customer_id) return bad('customer required');
+        const r = await env.DB.prepare(`INSERT INTO jobs (customer_id, vehicle_id, title, film_type, area, status, price, due_date, notes, created_by)
+          VALUES (?,?,?,?,?,?,?,?,?,?)`)
+          .bind(b.customer_id, b.vehicle_id || null, str(b.title), str(b.film_type), str(b.area), str(b.status) || 'new', num(b.price), str(b.due_date), str(b.notes), email).run();
+        return json({ id: r.meta.last_row_id });
+      }
+      if (method === 'PUT' && id) {
+        const b = await body(request);
+        await env.DB.prepare(`UPDATE jobs SET vehicle_id=?, title=?, film_type=?, area=?, status=?, price=?, due_date=?, notes=?, updated_at=datetime('now') WHERE id=?`)
+          .bind(b.vehicle_id || null, str(b.title), str(b.film_type), str(b.area), str(b.status), num(b.price), str(b.due_date), str(b.notes), id).run();
+        return json({ ok: true });
+      }
+      if (method === 'DELETE' && id) {
+        await env.DB.prepare('DELETE FROM payments WHERE job_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM followups WHERE job_id = ?').bind(id).run();
+        await env.DB.prepare('DELETE FROM jobs WHERE id = ?').bind(id).run();
+        return json({ ok: true });
+      }
+    }
+
+    // ---- payments ----
+    if (resource === 'payments') {
+      if (method === 'GET' && !id) {
+        const { results } = await env.DB.prepare(`
+          SELECT p.*, c.name AS customer_name, j.title AS job_title
+          FROM payments p JOIN jobs j ON j.id = p.job_id JOIN customers c ON c.id = j.customer_id
+          ORDER BY p.id DESC LIMIT 200`).all();
+        return json(results);
+      }
+      if (method === 'POST') {
+        const b = await body(request);
+        if (!b.job_id || !num(b.amount)) return bad('المبلغ مطلوب');
+        const r = await env.DB.prepare('INSERT INTO payments (job_id, amount, method, note, paid_at, created_by) VALUES (?,?,?,?,?,?)')
+          .bind(b.job_id, num(b.amount), str(b.method) || 'cash', str(b.note), str(b.paid_at) || new Date().toISOString().slice(0, 10), email).run();
+        return json({ id: r.meta.last_row_id });
+      }
+      if (method === 'DELETE' && id) {
+        await env.DB.prepare('DELETE FROM payments WHERE id = ?').bind(id).run();
+        return json({ ok: true });
+      }
+    }
+
+    // ---- quotes ----
+    if (resource === 'quotes') {
+      if (method === 'GET' && !id) {
+        const { results } = await env.DB.prepare(`
+          SELECT qt.*, c.name AS customer_name
+          FROM quotes qt JOIN customers c ON c.id = qt.customer_id
+          ORDER BY qt.id DESC LIMIT 200`).all();
+        return json(results);
+      }
+      if (method === 'POST') {
+        const b = await body(request);
+        if (!b.customer_id) return bad('customer required');
+        const items = Array.isArray(b.items) ? b.items : [];
+        const total = items.reduce((s, it) => s + num(it.qty || 1) * num(it.price), 0);
+        const r = await env.DB.prepare('INSERT INTO quotes (customer_id, vehicle_id, title, items, total, status, notes, created_by) VALUES (?,?,?,?,?,?,?,?)')
+          .bind(b.customer_id, b.vehicle_id || null, str(b.title), JSON.stringify(items), total, str(b.status) || 'draft', str(b.notes), email).run();
+        return json({ id: r.meta.last_row_id, total });
+      }
+      if (method === 'PUT' && id) {
+        const b = await body(request);
+        const items = Array.isArray(b.items) ? b.items : [];
+        const total = items.reduce((s, it) => s + num(it.qty || 1) * num(it.price), 0);
+        await env.DB.prepare('UPDATE quotes SET vehicle_id=?, title=?, items=?, total=?, status=?, notes=? WHERE id=?')
+          .bind(b.vehicle_id || null, str(b.title), JSON.stringify(items), total, str(b.status), str(b.notes), id).run();
+        return json({ ok: true, total });
+      }
+      if (method === 'DELETE' && id) {
+        await env.DB.prepare('DELETE FROM quotes WHERE id = ?').bind(id).run();
+        return json({ ok: true });
+      }
+    }
+
+    // ---- followups ----
+    if (resource === 'followups') {
+      if (method === 'GET') {
+        const { results } = await env.DB.prepare(`
+          SELECT f.*, c.name AS customer_name, c.phone AS customer_phone, j.title AS job_title
+          FROM followups f
+          LEFT JOIN customers c ON c.id = f.customer_id
+          LEFT JOIN jobs j ON j.id = f.job_id
+          WHERE (? = 'all' OR f.done = 0)
+          ORDER BY f.done ASC, f.due_at ASC LIMIT 300`).bind(q.scope || 'open').all();
+        return json(results);
+      }
+      if (method === 'POST') {
+        const b = await body(request);
+        if (!str(b.due_at)) return bad('التاريخ مطلوب');
+        const r = await env.DB.prepare('INSERT INTO followups (customer_id, job_id, due_at, note, created_by) VALUES (?,?,?,?,?)')
+          .bind(b.customer_id || null, b.job_id || null, str(b.due_at), str(b.note), email).run();
+        return json({ id: r.meta.last_row_id });
+      }
+      if (method === 'PUT' && id) {
+        const b = await body(request);
+        await env.DB.prepare('UPDATE followups SET done=?, note=?, due_at=? WHERE id=?')
+          .bind(b.done ? 1 : 0, str(b.note), str(b.due_at), id).run();
+        return json({ ok: true });
+      }
+      if (method === 'DELETE' && id) {
+        await env.DB.prepare('DELETE FROM followups WHERE id = ?').bind(id).run();
+        return json({ ok: true });
+      }
+    }
+
+    return bad('not found', 404);
+  } catch (err) {
+    return json({ error: 'server_error', detail: String(err && err.message || err) }, 500);
+  }
+}
