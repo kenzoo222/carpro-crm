@@ -91,6 +91,7 @@
       <button data-view="quotes">عروض الأسعار</button>
       <button data-view="payments">المدفوعات</button>
       <button data-view="followups">المتابعات</button>
+      <button data-view="users" id="tab-users" style="display:none">الموظفين</button>
     </nav>
   </header>
 
@@ -152,6 +153,25 @@
     </div>
     <div id="followups-list"></div>
   </section>
+  <section class="view" id="view-users">
+    <div class="row" style="margin-bottom:10px">
+      <div class="grow"><b>الموظفين</b></div>
+      <button class="btn" onclick="openUser()">+ موظف</button>
+    </div>
+    <div id="users-list"></div>
+  </section>
+</div>
+
+<div id="auth" style="position:fixed;inset:0;background:var(--bg);z-index:90;display:none;align-items:center;justify-content:center;padding:18px">
+  <div class="card" style="width:100%;max-width:420px;padding:22px">
+    <div class="brand" style="margin-bottom:4px">CarPro <span>CRM</span></div>
+    <div class="muted" id="auth-sub" style="margin-bottom:16px;font-size:13px">ادخل بإيميلك والباسورد</div>
+    <div class="field" id="auth-name-wrap" style="display:none"><label>الاسم</label><input id="a-name"></div>
+    <div class="field"><label>الإيميل</label><input id="a-email" type="email" inputmode="email" autocomplete="username"></div>
+    <div class="field"><label>الباسورد</label><input id="a-pass" type="password" autocomplete="current-password"></div>
+    <div id="auth-err" style="color:#b91c1c;font-size:13px;min-height:18px;margin-bottom:6px"></div>
+    <button class="btn" style="width:100%" onclick="submitAuth()" id="a-btn">دخول</button>
+  </div>
 </div>
 
 <div class="sheet" id="sheet"><div class="inner" id="sheet-inner"></div></div>
@@ -185,6 +205,7 @@ function go(view){
   if(view==='quotes') loadQuotes();
   if(view==='payments') loadPayments();
   if(view==='followups') loadFollowups();
+  if(view==='users') loadUsers();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.view));
 
@@ -426,15 +447,100 @@ async function toggleFollowup(id, done, note, due){
 }
 async function delFollowup(id){ if(!confirm('حذف المتابعة؟')) return; await api('followups/'+id,{method:'DELETE'}); loadFollowups(); }
 
+/* ---------- auth ---------- */
+let authMode = 'login';
+function showAuth(mode){
+  authMode = mode;
+  $('#auth').style.display = 'flex';
+  $('#auth-name-wrap').style.display = mode === 'bootstrap' ? 'block' : 'none';
+  $('#a-btn').textContent = mode === 'bootstrap' ? 'إنشاء الحساب' : 'دخول';
+  $('#auth-sub').textContent = mode === 'bootstrap' ? 'أول مرة: اعمل حساب المدير' : 'ادخل بإيميلك والباسورد';
+  $('#auth-err').textContent = '';
+}
+async function submitAuth(){
+  const email = $('#a-email').value.trim(), pass = $('#a-pass').value;
+  $('#auth-err').textContent = '';
+  if(!email || !pass){ $('#auth-err').textContent = 'اكتب الإيميل والباسورد'; return; }
+  const path = authMode === 'bootstrap' ? 'bootstrap' : 'login';
+  const payload = { email: email, password: pass };
+  if(authMode === 'bootstrap') payload.name = $('#a-name').value;
+  try{
+    const res = await fetch('/api/'+path, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'خطأ');
+    $('#auth').style.display = 'none';
+    await startApp();
+  }catch(e){ $('#auth-err').textContent = e.message; }
+}
+async function logout(){
+  await fetch('/api/logout', { method:'POST' });
+  location.reload();
+}
+
+/* ---------- users ---------- */
+async function loadUsers(){
+  const rows = await api('users');
+  $('#users-list').innerHTML = rows.map(function(u){
+    return '<div class="item">'+
+      '<div class="row" style="justify-content:space-between"><h3>'+esc(u.name||u.email)+'</h3>'+
+      '<span class="pill '+(u.active?'done':'cancelled')+'">'+(u.role==='admin'?'مدير':'موظف')+(u.active?'':' · موقوف')+'</span></div>'+
+      '<div class="meta">'+esc(u.email)+'</div>'+
+      '<div class="row" style="margin-top:8px">'+
+        '<button class="btn small ghost" onclick="toggleUser('+JSON.stringify(u.email)+','+(u.active?0:1)+','+JSON.stringify(u.name||'')+','+JSON.stringify(u.role)+')">'+(u.active?'إيقاف':'تفعيل')+'</button>'+
+        '<button class="btn small ghost" onclick="openUser('+JSON.stringify(u.email)+','+JSON.stringify(u.name||'')+','+JSON.stringify(u.role)+')">تعديل / باسورد</button>'+
+      '</div></div>';
+  }).join('') || '<div class="empty">مفيش موظفين.</div>';
+}
+function openUser(email, name, role){
+  sheet('<h2>'+(email?'تعديل موظف':'موظف جديد')+'</h2>'+
+    '<div class="field"><label>الإيميل</label><input id="u-email" value="'+esc(email||'')+'" '+(email?'disabled':'')+'></div>'+
+    '<div class="field"><label>الاسم</label><input id="u-name" value="'+esc(name||'')+'"></div>'+
+    '<div class="field"><label>الدور</label><select id="u-role"><option value="staff" '+(role==='staff'?'selected':'')+'>موظف</option><option value="admin" '+(role==='admin'?'selected':'')+'>مدير</option></select></div>'+
+    '<div class="field"><label>'+(email?'باسورد جديد (سيبه فاضي لو مش عايز تغيره)':'باسورد مبدئي')+'</label><input id="u-pass" type="text" autocomplete="new-password"></div>'+
+    '<div class="actions"><button class="btn grow" onclick="saveUser('+JSON.stringify(email||'')+')">حفظ</button><button class="btn ghost" onclick="closeSheet()">إلغاء</button></div>');
+}
+async function saveUser(email){
+  const name = $('#u-name').value, role = $('#u-role').value, pass = $('#u-pass').value;
+  try{
+    if(email){
+      await api('users/'+encodeURIComponent(email), { method:'PUT', body: JSON.stringify({ name: name, role: role, active: 1 }) });
+      if(pass){
+        if(pass.length < 8) return toast('الباسورد لازم 8 حروف');
+        await api('users/'+encodeURIComponent(email)+'/password', { method:'POST', body: JSON.stringify({ password: pass }) });
+      }
+    } else {
+      const e2 = $('#u-email').value.trim();
+      if(!e2) return toast('اكتب الإيميل');
+      if(pass.length < 8) return toast('الباسورد لازم 8 حروف على الأقل');
+      await api('users', { method:'POST', body: JSON.stringify({ email: e2, name: name, role: role, password: pass }) });
+    }
+    closeSheet(); toast('تم'); loadUsers();
+  }catch(err){ toast(err.message); }
+}
+async function toggleUser(email, active, name, role){
+  await api('users/'+encodeURIComponent(email), { method:'PUT', body: JSON.stringify({ name: name, role: role, active: active }) });
+  loadUsers();
+}
+
+async function startApp(){
+  const me = await api('me');
+  state.user = me.user;
+  $('#who').textContent = (me.user.name||'') + ' · ' + me.user.email;
+  $('#who').style.cursor = 'pointer';
+  $('#who').title = 'خروج';
+  $('#who').onclick = logout;
+  if(me.user.role === 'admin') $('#tab-users').style.display = 'block';
+  await loadCustomers();
+  go('dash');
+}
+
 (async function boot(){
   try{
-    const me = await api('me');
-    state.user = me.user;
-    $('#who').textContent = (me.user.name||'') + ' · ' + me.user.email;
-    await loadCustomers();
-    go('dash');
+    const b = await fetch('/api/bootstrap').then(r=>r.json());
+    if(b.needs_admin) return showAuth('bootstrap');
+    await startApp();
   }catch(e){
-    document.querySelector('.app').innerHTML = '<div style="padding:40px;text-align:center"><h2>مش قادر أدخل</h2><p class="muted">'+esc(e.message)+'</p><p class="muted">الصفحة محتاجة تسجيل دخول من Cloudflare Access.</p></div>';
+    showAuth('login');
   }
 })();
 </script>

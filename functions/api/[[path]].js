@@ -1,12 +1,56 @@
 // CarPro CRM API — Cloudflare Pages Functions + D1
-// All routes require Cloudflare Access (the authenticated email header must be present).
+// Auth: a signed-in session cookie, or Cloudflare Access (Cf-Access-Authenticated-User-Email).
 
-const json = (data, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+const json = (data, status = 200, extra = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...extra } });
 const bad = (msg, status = 400) => json({ error: msg }, status);
 
-function emailOf(request) {
-  return (request.headers.get('Cf-Access-Authenticated-User-Email') || '').toLowerCase().trim();
+const enc = new TextEncoder();
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const rand = (n = 32) => b64(crypto.getRandomValues(new Uint8Array(n)));
+
+async function sha256(text) {
+  const d = await crypto.subtle.digest('SHA-256', enc.encode(text));
+  return b64(d);
+}
+
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
+  return 'pbkdf2$100000$' + b64(salt) + '$' + b64(bits);
+}
+
+async function verifyPassword(password, stored) {
+  if (!stored || !stored.startsWith('pbkdf2$')) return false;
+  const [, iter, saltB64, hashB64] = stored.split('$');
+  const salt = Uint8Array.from(atob(saltB64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: Number(iter), hash: 'SHA-256' }, key, 256);
+  return b64(bits) === hashB64;
+}
+
+function cookieValue(request, name) {
+  const raw = request.headers.get('Cookie') || '';
+  for (const part of raw.split(';')) {
+    const [k, ...v] = part.trim().split('=');
+    if (k === name) return v.join('=');
+  }
+  return null;
+}
+
+function sessionCookie(token, maxAge = 60 * 60 * 24 * 30) {
+  return `sid=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+}
+
+async function currentEmail(request, env) {
+  const accessEmail = (request.headers.get('Cf-Access-Authenticated-User-Email') || '').toLowerCase().trim();
+  if (accessEmail) return { email: accessEmail, via: 'access' };
+  const token = cookieValue(request, 'sid');
+  if (!token) return null;
+  const row = await env.DB.prepare("SELECT email FROM sessions WHERE token_hash = ? AND expires_at > datetime('now')")
+    .bind(await sha256(token)).first();
+  return row ? { email: row.email, via: 'session' } : null;
 }
 
 async function ensureUser(env, email) {
@@ -33,11 +77,7 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
   const method = request.method;
-  const email = emailOf(request);
-
-  if (!email) return json({ error: 'unauthorized', hint: 'This app must be behind Cloudflare Access.' }, 401);
-  const user = await ensureUser(env, email);
-  if (!user || !user.active) return json({ error: 'forbidden' }, 403);
+  const ident = await currentEmail(request, env);
 
   try {
     const [resource, id] = parts;
@@ -45,19 +85,92 @@ export async function onRequest(context) {
 
     if (!resource) return json({ ok: true, user });
 
+    // ---- auth ----
+    if (resource === 'bootstrap' && method === 'GET') {
+      const c = await env.DB.prepare('SELECT COUNT(*) AS c FROM users').first();
+      return json({ needs_admin: !c || c.c === 0 });
+    }
+
+    if (resource === 'bootstrap' && method === 'POST') {
+      const c = await env.DB.prepare('SELECT COUNT(*) AS c FROM users').first();
+      if (c && c.c > 0) return bad('already set up', 409);
+      const b = await body(request);
+      const email = str(b.email).toLowerCase().trim();
+      if (!email || !str(b.password) || str(b.password).length < 8) return bad('الإيميل وباسورد 8 حروف على الأقل');
+      const hash = await hashPassword(str(b.password));
+      await env.DB.prepare("INSERT INTO users (email, name, role, password_hash) VALUES (?, ?, 'admin', ?)")
+        .bind(email, str(b.name) || email.split('@')[0], hash).run();
+      const token = rand();
+      await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, datetime('now','+30 days'))")
+        .bind(await sha256(token), email).run();
+      return json({ ok: true, user: { email, role: 'admin' } }, 200, { 'set-cookie': sessionCookie(token) });
+    }
+
+    if (resource === 'login' && method === 'POST') {
+      const b = await body(request);
+      const email = str(b.email).toLowerCase().trim();
+      const row = email ? await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first() : null;
+      const ok = row && row.active && await verifyPassword(str(b.password), row.password_hash);
+      if (!ok) return bad('الإيميل أو الباسورد غلط', 401);
+      const token = rand();
+      await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, datetime('now','+30 days'))")
+        .bind(await sha256(token), email).run();
+      return json({ ok: true, user: { email, name: row.name, role: row.role, must_change: row.must_change } }, 200, { 'set-cookie': sessionCookie(token) });
+    }
+
+    if (resource === 'logout' && method === 'POST') {
+      const token = cookieValue(request, 'sid');
+      if (token) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(token)).run();
+      return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', 0) });
+    }
+
+    if (resource === 'password' && method === 'POST') {
+      if (!ident) return json({ error: 'unauthorized' }, 401);
+      const b = await body(request);
+      if (!str(b.password) || str(b.password).length < 8) return bad('الباسورد لازم 8 حروف على الأقل');
+      const hash = await hashPassword(str(b.password));
+      await env.DB.prepare('UPDATE users SET password_hash = ?, must_change = 0 WHERE email = ?').bind(hash, ident.email).run();
+      return json({ ok: true });
+    }
+
+    if (!ident) return json({ error: 'unauthorized' }, 401);
+    const user = await ensureUser(env, ident.email);
+    if (!user || !user.active) return json({ error: 'forbidden' }, 403);
+
     // ---- me / users ----
-    if (resource === 'me') return json({ user });
+    if (resource === 'me') return json({ user: { email: user.email, name: user.name, role: user.role, must_change: user.must_change, active: user.active } });
 
     if (resource === 'users') {
-      if (method === 'GET') {
+      if (user.role !== 'admin') return bad('admin only', 403);
+      if (method === 'GET' && !id) {
         const { results } = await env.DB.prepare('SELECT email, name, role, active, created_at FROM users ORDER BY created_at').all();
         return json(results);
       }
-      if (user.role !== 'admin') return bad('admin only', 403);
+      if (method === 'POST' && id && parts[2] === 'password') {
+        const b = await body(request);
+        if (!str(b.password) || str(b.password).length < 8) return bad('الباسورد لازم 8 حروف على الأقل');
+        const target = decodeURIComponent(id).toLowerCase();
+        await env.DB.prepare('UPDATE users SET password_hash = ?, must_change = 1 WHERE email = ?')
+          .bind(await hashPassword(str(b.password)), target).run();
+        await env.DB.prepare('DELETE FROM sessions WHERE email = ?').bind(target).run();
+        return json({ ok: true });
+      }
+      if (method === 'POST' && !id) {
+        const b = await body(request);
+        const newEmail = str(b.email).toLowerCase().trim();
+        const password = str(b.password);
+        if (!newEmail || !newEmail.includes('@')) return bad('إيميل غير صحيح');
+        if (password.length < 8) return bad('الباسورد لازم 8 حروف على الأقل');
+        const exists = await env.DB.prepare('SELECT email FROM users WHERE email = ?').bind(newEmail).first();
+        if (exists) return bad('الإيميل ده موجود بالفعل', 409);
+        await env.DB.prepare("INSERT INTO users (email, name, role, password_hash, must_change) VALUES (?,?,?,?,1)")
+          .bind(newEmail, str(b.name) || newEmail.split('@')[0], b.role === 'admin' ? 'admin' : 'staff', await hashPassword(password)).run();
+        return json({ ok: true });
+      }
       if (method === 'PUT' && id) {
         const b = await body(request);
         await env.DB.prepare('UPDATE users SET name = ?, role = ?, active = ? WHERE email = ?')
-          .bind(str(b.name), b.role === 'admin' ? 'admin' : 'staff', b.active ? 1 : 0, decodeURIComponent(id)).run();
+          .bind(str(b.name), b.role === 'admin' ? 'admin' : 'staff', b.active ? 1 : 0, decodeURIComponent(id).toLowerCase()).run();
         return json({ ok: true });
       }
     }
@@ -114,7 +227,7 @@ export async function onRequest(context) {
         const b = await body(request);
         if (!str(b.name).trim()) return bad('الاسم مطلوب');
         const r = await env.DB.prepare('INSERT INTO customers (name, phone, phone2, address, notes, created_by) VALUES (?,?,?,?,?,?)')
-          .bind(str(b.name).trim(), str(b.phone), str(b.phone2), str(b.address), str(b.notes), email).run();
+          .bind(str(b.name).trim(), str(b.phone), str(b.phone2), str(b.address), str(b.notes), user.email).run();
         return json({ id: r.meta.last_row_id });
       }
       if (method === 'PUT' && id) {
@@ -179,7 +292,7 @@ export async function onRequest(context) {
         if (!b.customer_id) return bad('customer required');
         const r = await env.DB.prepare(`INSERT INTO jobs (customer_id, vehicle_id, title, film_type, area, status, price, due_date, notes, created_by)
           VALUES (?,?,?,?,?,?,?,?,?,?)`)
-          .bind(b.customer_id, b.vehicle_id || null, str(b.title), str(b.film_type), str(b.area), str(b.status) || 'new', num(b.price), str(b.due_date), str(b.notes), email).run();
+          .bind(b.customer_id, b.vehicle_id || null, str(b.title), str(b.film_type), str(b.area), str(b.status) || 'new', num(b.price), str(b.due_date), str(b.notes), user.email).run();
         return json({ id: r.meta.last_row_id });
       }
       if (method === 'PUT' && id) {
@@ -209,7 +322,7 @@ export async function onRequest(context) {
         const b = await body(request);
         if (!b.job_id || !num(b.amount)) return bad('المبلغ مطلوب');
         const r = await env.DB.prepare('INSERT INTO payments (job_id, amount, method, note, paid_at, created_by) VALUES (?,?,?,?,?,?)')
-          .bind(b.job_id, num(b.amount), str(b.method) || 'cash', str(b.note), str(b.paid_at) || new Date().toISOString().slice(0, 10), email).run();
+          .bind(b.job_id, num(b.amount), str(b.method) || 'cash', str(b.note), str(b.paid_at) || new Date().toISOString().slice(0, 10), user.email).run();
         return json({ id: r.meta.last_row_id });
       }
       if (method === 'DELETE' && id) {
@@ -233,7 +346,7 @@ export async function onRequest(context) {
         const items = Array.isArray(b.items) ? b.items : [];
         const total = items.reduce((s, it) => s + num(it.qty || 1) * num(it.price), 0);
         const r = await env.DB.prepare('INSERT INTO quotes (customer_id, vehicle_id, title, items, total, status, notes, created_by) VALUES (?,?,?,?,?,?,?,?)')
-          .bind(b.customer_id, b.vehicle_id || null, str(b.title), JSON.stringify(items), total, str(b.status) || 'draft', str(b.notes), email).run();
+          .bind(b.customer_id, b.vehicle_id || null, str(b.title), JSON.stringify(items), total, str(b.status) || 'draft', str(b.notes), user.email).run();
         return json({ id: r.meta.last_row_id, total });
       }
       if (method === 'PUT' && id) {
@@ -266,7 +379,7 @@ export async function onRequest(context) {
         const b = await body(request);
         if (!str(b.due_at)) return bad('التاريخ مطلوب');
         const r = await env.DB.prepare('INSERT INTO followups (customer_id, job_id, due_at, note, created_by) VALUES (?,?,?,?,?)')
-          .bind(b.customer_id || null, b.job_id || null, str(b.due_at), str(b.note), email).run();
+          .bind(b.customer_id || null, b.job_id || null, str(b.due_at), str(b.note), user.email).run();
         return json({ id: r.meta.last_row_id });
       }
       if (method === 'PUT' && id) {
